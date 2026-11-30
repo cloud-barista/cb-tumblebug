@@ -194,6 +194,53 @@ func TestInitScriptWrapperRuns(t *testing.T) {
 	}
 }
 
+// TestInitScriptPackedForKT checks that KT user data carries no wrapper text and still runs the steps.
+func TestInitScriptPackedForKT(t *testing.T) {
+	for _, bin := range []string{"bash", "base64", "gunzip", "mktemp"} {
+		if _, err := exec.LookPath(bin); err != nil {
+			t.Skipf("%s not available", bin)
+		}
+	}
+	dir := t.TempDir()
+	node := &model.NodeInfo{Id: "g1-1", NodeGroupId: "g1", InitScript: &model.InitScriptReq{Mode: "custom", Scripts: []model.InitScriptStep{
+		{Name: "one", Script: "echo one-$TB_CSP > " + filepath.Join(dir, "one") + "\n"},
+	}}}
+	node.ConnectionConfig.ProviderName = "aws"
+	plain, err := buildInitScript("ns1", "infra1", node, false)
+	if err != nil || !strings.HasPrefix(plain, "#!/bin/bash\nexport ") {
+		t.Fatalf("other providers must keep the plain script: %v", err)
+	}
+	node.ConnectionConfig.ProviderName = "kt"
+	packed, err := buildInitScript("ns1", "infra1", node, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(packed, "#!/bin/bash\n") || strings.Contains(packed, "export ") || strings.Contains(packed, "TB_NOTIFY") {
+		t.Fatalf("packed user data must not expose the wrapper text: %q", packed[:80])
+	}
+	if len(packed) >= len(plain) {
+		t.Fatalf("packed user data (%d bytes) should be smaller than the plain script (%d bytes)", len(packed), len(plain))
+	}
+	tmp := filepath.Join(dir, "tmp")
+	if err := os.Mkdir(tmp, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", "-c", packed)
+	cmd.Env = append(os.Environ(), "TB_DIR="+dir, "TB_LOG="+filepath.Join(dir, "log"), "TMPDIR="+tmp)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("packed script failed: %v\n%s", err, out)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "one")); strings.TrimSpace(string(b)) != "one-kt" {
+		t.Fatalf("step output = %q", b)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "init-script.status")); !strings.HasPrefix(string(b), "ok 0 ") {
+		t.Fatalf("status marker = %q", b)
+	}
+	if left, _ := os.ReadDir(tmp); len(left) != 0 {
+		t.Fatalf("unpacked script must be removed, found %d file(s)", len(left))
+	}
+}
+
 func TestReviewInitScript(t *testing.T) {
 	fakeTemplates(t)
 	info, warnings, errs := reviewInitScript("ns1", "infra1", "g1", &model.InitScriptReq{TemplateId: "base"}, 0)

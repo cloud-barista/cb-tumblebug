@@ -14,6 +14,8 @@ limitations under the License.
 package infra
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -31,6 +33,7 @@ import (
 	"github.com/cloud-barista/cb-tumblebug/src/core/common/label"
 	"github.com/cloud-barista/cb-tumblebug/src/core/embedded"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model"
+	"github.com/cloud-barista/cb-tumblebug/src/core/model/csp"
 	"github.com/cloud-barista/cb-tumblebug/src/core/resource"
 	"github.com/cloud-barista/cb-tumblebug/src/core/secret"
 	"github.com/cloud-barista/cb-tumblebug/src/kvstore/kvstore"
@@ -253,7 +256,28 @@ func buildInitScript(nsId, infraId string, node *model.NodeInfo, windows bool) (
 		return "", fmt.Errorf("init script for node %s is %d bytes; the limit is %d bytes (move large content to a download step)",
 			node.Id, len(script), model.InitScriptMaxBytes)
 	}
+	if strings.EqualFold(node.ConnectionConfig.ProviderName, csp.KT) {
+		return packInitScript(script)
+	}
 	return script, nil
+}
+
+// packInitScript returns a short script that unpacks and runs the given one. The KT Cloud API gateway inspects
+// user data and answers some shell text with an HTML blocking page, so the script travels compressed.
+func packInitScript(script string) (string, error) {
+	var buf bytes.Buffer
+	zw, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	if err != nil {
+		return "", err
+	}
+	if _, err := zw.Write([]byte(script)); err != nil {
+		return "", err
+	}
+	if err := zw.Close(); err != nil {
+		return "", err
+	}
+	return "#!/bin/bash\nf=$(mktemp) && echo '" + base64.StdEncoding.EncodeToString(buf.Bytes()) +
+		"' | base64 -d | gunzip > \"$f\" && bash \"$f\"\nrc=$?; rm -f \"$f\"; exit $rc\n", nil
 }
 
 // renderInitScript joins the identity env, the access and step variables, the request env and the wrapper.
