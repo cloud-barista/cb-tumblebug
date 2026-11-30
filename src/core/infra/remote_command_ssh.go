@@ -327,16 +327,18 @@ func runSSHWithContext(ctx context.Context, bastionInfo model.SshInfo, targetInf
 		log.Info().Msgf("Attempting to connect to target host %s:%s via bastion", targetHost, targetPort)
 	}
 
-	acquireBastionSlot(bastionInfo.EndPoint)
-	defer releaseBastionSlot(bastionInfo.EndPoint)
+	if !isSelfBastion {
+		acquireBastionSlot(bastionInfo.EndPoint)
+		defer releaseBastionSlot(bastionInfo.EndPoint)
 
-	// Anti-thundering-herd: when N targets fan out to the same bastion (e.g.
-	// 100 VMs in one subnet sharing one auto-assigned bastion), simultaneous
-	// dials from a single source IP trip OpenSSH's PerSourceMaxStartups and
-	// MaxStartups, causing a chunk of connections to be RST'd. A small,
-	// randomized pre-dial delay desynchronises the burst with negligible
-	// impact on small-N cases. See applySSHDialJitter for the bound.
-	applySSHDialJitter(ctx)
+		// Anti-thundering-herd: when N targets fan out to the same bastion (e.g.
+		// 100 VMs in one subnet sharing one auto-assigned bastion), simultaneous
+		// dials from a single source IP trip OpenSSH's PerSourceMaxStartups and
+		// MaxStartups, causing a chunk of connections to be RST'd. A small,
+		// randomized pre-dial delay desynchronises the burst with negligible
+		// impact on small-N cases. See applySSHDialJitter for the bound.
+		applySSHDialJitter(ctx)
+	}
 
 	// connectAndRun does one full attempt: dial -> SSH handshake -> execute.
 	// It is wrapped by an outer transient-retry loop (post-handshake EOF /
@@ -394,8 +396,8 @@ func runSSHWithContext(ctx context.Context, bastionInfo model.SshInfo, targetInf
 					dialer := &net.Dialer{Timeout: timeout}
 					targetConn, dErr := dialer.DialContext(retryCtx, "tcp", targetInfo.EndPoint)
 					if dErr != nil {
-						dErr = fmt.Errorf("[target-direct] failed to dial target %s (targetNodeId=%s, self-bastion): %v",
-							targetInfo.EndPoint, targetCtx.NodeId, dErr)
+						dErr = &directUnreachableError{fmt.Errorf("[target-direct] failed to dial target %s (targetNodeId=%s, self-bastion): %v",
+							targetInfo.EndPoint, targetCtx.NodeId, dErr)}
 						log.Error().
 							Str("targetEndpoint", targetInfo.EndPoint).
 							Str("targetNodeId", targetCtx.NodeId).

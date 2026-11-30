@@ -107,6 +107,7 @@ func isAllowedWebSocketOrigin(originHeader string, reqHost string) bool {
 // @Param nsId path string true "Namespace ID" default(default)
 // @Param infraId path string true "Infra ID" default(infra01)
 // @Param nodeId path string true "Node ID" default(g1-1)
+// @Param connectMode query string false "SSH connection routing mode: bastion (default), direct (dial node public IP directly), auto (prefer direct, fallback to bastion)" Enums(bastion,direct,auto) default(bastion)
 // @Param req body TerminalTicketReq false "Optional SSH username override"
 // @Param x-credential-holder header string false "Credential holder ID"
 // @Success 200 {object} TerminalTicketRes
@@ -117,6 +118,10 @@ func RestPostNodeTerminalTicket(c echo.Context) error {
 	nsId := c.Param("nsId")
 	infraId := c.Param("infraId")
 	nodeId := c.Param("nodeId")
+	connectMode, modeErr := infra.NormalizeConnectMode(c.QueryParam("connectMode"))
+	if modeErr != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": modeErr.Error()})
+	}
 
 	var req TerminalTicketReq
 	if c.Request().ContentLength > 0 {
@@ -126,7 +131,7 @@ func RestPostNodeTerminalTicket(c echo.Context) error {
 	}
 
 	holder := common.CredentialHolderFromContext(c.Request().Context())
-	ticket, err := infra.IssueTerminalTicket(nsId, infraId, nodeId, req.UserName, holder, infra.DefaultTerminalTicketTTL)
+	ticket, err := infra.IssueTerminalTicket(nsId, infraId, nodeId, req.UserName, holder, infra.DefaultTerminalTicketTTL, connectMode)
 	if err != nil {
 		status := http.StatusBadRequest
 		if strings.Contains(strings.ToLower(err.Error()), "not found") || strings.Contains(strings.ToLower(err.Error()), "cannot find") {
@@ -210,6 +215,7 @@ func serveTerminalWebSocket(ws *websocket.Conn, ticket *infra.TerminalTicket, co
 		func(status string) {
 			_ = sendMsg(wsServerMsg{Type: "status", Message: status})
 		},
+		ticket.ConnectMode,
 	)
 	if err != nil {
 		_ = sendMsg(wsServerMsg{Type: "error", Message: err.Error()})

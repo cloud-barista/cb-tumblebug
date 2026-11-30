@@ -322,20 +322,28 @@ func RestUpdateImagesFromAsset(c echo.Context) error {
 // @Router /ns/{nsId}/resources/image/{imageId} [get]
 func RestGetImage(c echo.Context) error {
 	nsId := c.Param("nsId")
-	imageKey := c.Param("imageId")
-
-	imageKey = strings.ReplaceAll(imageKey, " ", "+")
-
-	// Use Go's built-in URL decoding to handle all URL-encoded characters
-	decodedImageKey, err := url.QueryUnescape(imageKey)
-	if err != nil {
-		log.Warn().Err(err).Msgf("Failed to URL decode imageKey: %s, using original", imageKey)
-	}
-	imageKey = decodedImageKey
+	raw := c.Param("imageId")
 
 	// If the imageKey is an ID, it should be in the format of {providerName}+{regionName}+{cspImageName}
 
+	// Form-style reading first ("+" is a space, as this API has always done), so existing clients get the same answer
+	imageKey, err := url.QueryUnescape(strings.ReplaceAll(raw, " ", "+"))
+	if err != nil {
+		log.Warn().Err(err).Msgf("Failed to URL decode imageKey: %s, using original", raw)
+		imageKey = raw
+	}
 	content, err := resource.GetImage(nsId, imageKey)
+	if err != nil && strings.Contains(raw, "+") {
+		plusKey := raw
+		if c.Request().URL.RawPath != "" { // otherwise the value is already decoded
+			if decoded, uerr := url.PathUnescape(raw); uerr == nil {
+				plusKey = decoded
+			}
+		}
+		if alt, altErr := resource.GetImage(nsId, plusKey); altErr == nil {
+			content, err = alt, nil
+		}
+	}
 	return clientManager.EndRequestWithLog(c, err, content)
 }
 

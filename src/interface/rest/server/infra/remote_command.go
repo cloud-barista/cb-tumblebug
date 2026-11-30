@@ -53,9 +53,11 @@ func convertSshCmdResultForAPI(internal []model.SshCmdResult) model.InfraSshCmdR
 // @Param nodeId query string false "nodeId to apply the command only for a node in Infra" default(g1-1)
 // @Param labelSelector query string false "Target node Label selector query. Example: sys.id=g1-1,role=worker"
 // @Param async query string false "If true, execute asynchronously and return xRequestId for SSE streaming" default(false)
+// @Param connectMode query string false "SSH connection routing mode: bastion (default, via assigned bastion), direct (dial node public IP directly, fail if unavailable), auto (prefer direct when public IP and SSH port allow, fallback to bastion)" Enums(bastion,direct,auto) default(bastion)
 // @Param x-request-id header string false "Custom request ID"
 // @Success 200 {object} model.InfraSshCmdResultForAPI
 // @Success 202 {object} map[string]string "Async mode: returns xRequestId"
+// @Failure 400 {object} model.SimpleMsg
 // @Failure 404 {object} model.SimpleMsg
 // @Failure 500 {object} model.SimpleMsg
 // @Param x-credential-holder header string false "Credential holder ID for selecting which credentials to use (default: system default holder)"
@@ -67,6 +69,10 @@ func RestPostCmdInfra(c echo.Context) error {
 	nodeGroupId := c.QueryParam("nodeGroupId")
 	nodeId := c.QueryParam("nodeId")
 	asyncMode := c.QueryParam("async") == "true"
+	connectMode, modeErr := infra.NormalizeConnectMode(c.QueryParam("connectMode"))
+	if modeErr != nil {
+		return c.JSON(http.StatusBadRequest, model.SimpleMsg{Message: modeErr.Error()})
+	}
 	//Label selector query. Example: env=production,tier=backend
 	labelSelector := c.QueryParam("labelSelector")
 
@@ -87,7 +93,7 @@ func RestPostCmdInfra(c echo.Context) error {
 	if asyncMode {
 		// Async mode: launch execution in background and return xRequestId immediately
 		go func() {
-			_, err := infra.RemoteCommandToInfra(nsId, infraId, nodeGroupId, nodeId, labelSelector, req, xRequestId)
+			_, err := infra.RemoteCommandToInfra(nsId, infraId, nodeGroupId, nodeId, labelSelector, req, xRequestId, connectMode)
 			if err != nil {
 				log.Error().Err(err).Str("xRequestId", xRequestId).Msg("Async remote command execution failed")
 
@@ -120,7 +126,7 @@ func RestPostCmdInfra(c echo.Context) error {
 	}
 
 	// Sync mode (default): execute and wait for result
-	output, err := infra.RemoteCommandToInfra(nsId, infraId, nodeGroupId, nodeId, labelSelector, req, xRequestId)
+	output, err := infra.RemoteCommandToInfra(nsId, infraId, nodeGroupId, nodeId, labelSelector, req, xRequestId, connectMode)
 	if err != nil {
 		return clientManager.EndRequestWithLog(c, err, nil)
 	}
@@ -147,6 +153,7 @@ func RestPostCmdInfra(c echo.Context) error {
 // @Param infraId path string true "Infra ID" default(infra01)
 // @Param nodeGroupId query string false "nodeGroupId to apply the file transfer only for nodes in nodeGroup of Infra" default(g1)
 // @Param nodeId query string false "nodeId to apply the file transfer only for a node in Infra" default(g1-1)
+// @Param connectMode query string false "SSH connection routing mode: bastion (default), direct (dial node public IP directly), auto (prefer direct, fallback to bastion)" Enums(bastion,direct,auto) default(bastion)
 // @Param path formData string true "Target path where the file will be stored" default(/home/cb-user/)
 // @Param file formData file true "The file to be uploaded (Max 10MB)"
 // @Param x-request-id header string false "Custom request ID"
@@ -161,6 +168,10 @@ func RestPostFileToInfra(c echo.Context) error {
 	infraId := c.Param("infraId")
 	nodeGroupId := c.QueryParam("nodeGroupId")
 	nodeId := c.QueryParam("nodeId")
+	connectMode, modeErr := infra.NormalizeConnectMode(c.QueryParam("connectMode"))
+	if modeErr != nil {
+		return c.JSON(http.StatusBadRequest, model.SimpleMsg{Message: modeErr.Error()})
+	}
 	targetPath := c.FormValue("path")
 
 	if targetPath == "" {
@@ -198,7 +209,7 @@ func RestPostFileToInfra(c echo.Context) error {
 	}
 
 	// Call the TransferFileToInfra function
-	output, err := infra.TransferFileToInfra(nsId, infraId, nodeGroupId, nodeId, fileBytes, file.Filename, targetPath)
+	output, err := infra.TransferFileToInfra(nsId, infraId, nodeGroupId, nodeId, fileBytes, file.Filename, targetPath, connectMode)
 	if err != nil {
 		err = fmt.Errorf("failed to transfer file to infra %v", err)
 		return clientManager.EndRequestWithLog(c, err, nil)
@@ -225,6 +236,7 @@ func RestPostFileToInfra(c echo.Context) error {
 // @Param infraId path string true "Infra ID" default(infra01)
 // @Param nodeGroupId query string false "NodeGroup ID to limit file transfer scope to nodes in a nodeGroup"
 // @Param nodeId query string false "Node ID to limit file transfer scope to a single node"
+// @Param connectMode query string false "SSH connection routing mode: bastion (default), direct (dial node public IP directly), auto (prefer direct, fallback to bastion)" Enums(bastion,direct,auto) default(bastion)
 // @Param path formData string true "Target directory path on the node where the file will be stored" default(/tmp)
 // @Param file formData file true "The file to be uploaded (Max 50MB)"
 // @Param command formData string false "Shell command to execute on each node after successful file transfer (e.g., sudo mv /tmp/index.html /var/www/html/)"
@@ -240,6 +252,10 @@ func RestPostFileAndCmdToInfra(c echo.Context) error {
 	infraId := c.Param("infraId")
 	nodeGroupId := c.QueryParam("nodeGroupId")
 	nodeId := c.QueryParam("nodeId")
+	connectMode, modeErr := infra.NormalizeConnectMode(c.QueryParam("connectMode"))
+	if modeErr != nil {
+		return c.JSON(http.StatusBadRequest, model.SimpleMsg{Message: modeErr.Error()})
+	}
 	targetPath := c.FormValue("path")
 	command := c.FormValue("command")
 
@@ -273,7 +289,7 @@ func RestPostFileAndCmdToInfra(c echo.Context) error {
 		return clientManager.EndRequestWithLog(c, err, nil)
 	}
 
-	output, err := infra.TransferFileAndCmdToInfra(nsId, infraId, nodeGroupId, nodeId, fileBytes, file.Filename, targetPath, command)
+	output, err := infra.TransferFileAndCmdToInfra(nsId, infraId, nodeGroupId, nodeId, fileBytes, file.Filename, targetPath, command, connectMode)
 	if err != nil {
 		err = fmt.Errorf("failed to transfer file to infra: %v", err)
 		return clientManager.EndRequestWithLog(c, err, nil)
@@ -301,6 +317,7 @@ func RestPostFileAndCmdToInfra(c echo.Context) error {
 // @Param nsId path string true "Namespace ID" default(default)
 // @Param infraId path string true "Infra ID" default(infra01)
 // @Param nodeId path string true "Node ID" default(g1-1)
+// @Param connectMode query string false "SSH connection routing mode: bastion (default), direct (dial node public IP directly), auto (prefer direct, fallback to bastion)" Enums(bastion,direct,auto) default(bastion)
 // @Param fileDownloadReq body model.FileDownloadReq true "File download request"
 // @Param x-request-id header string false "Custom request ID"
 // @Success 200 {file} file "Downloaded file"
@@ -313,6 +330,10 @@ func RestPostDownloadFileFromInfraNode(c echo.Context) error {
 	nsId := c.Param("nsId")
 	infraId := c.Param("infraId")
 	nodeId := c.Param("nodeId")
+	connectMode, modeErr := infra.NormalizeConnectMode(c.QueryParam("connectMode"))
+	if modeErr != nil {
+		return c.JSON(http.StatusBadRequest, model.SimpleMsg{Message: modeErr.Error()})
+	}
 
 	req := &model.FileDownloadReq{}
 	if err := c.Bind(req); err != nil {
@@ -326,7 +347,7 @@ func RestPostDownloadFileFromInfraNode(c echo.Context) error {
 	}
 
 	// Download the file from the Node
-	fileData, fileName, err := infra.DownloadFileFromInfraNode(nsId, infraId, nodeId, req.SourcePath)
+	fileData, fileName, err := infra.DownloadFileFromInfraNode(nsId, infraId, nodeId, req.SourcePath, connectMode)
 	if err != nil {
 		err = fmt.Errorf("failed to download file from Node: %v", err)
 		return clientManager.EndRequestWithLog(c, err, nil)

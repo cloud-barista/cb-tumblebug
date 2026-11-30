@@ -19,6 +19,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"strings"
 	"sync"
 	"time"
@@ -28,8 +29,14 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// TransferFileToInfra is a function to transfer a file to all VMs in Infra by SSH through bastion hosts
-func TransferFileToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, fileData []byte, fileName string, targetPath string) ([]model.SshCmdResult, error) {
+// TransferFileToInfra transfers a file to all targeted VMs in Infra via SCP.
+// Optional connectMode controls routing ("bastion" default, "direct", or "auto").
+func TransferFileToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, fileData []byte, fileName string, targetPath string, connectMode ...string) ([]model.SshCmdResult, error) {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return nil, err
+	}
+
 	// Get the list of VMs in the Infra
 	nodeList, err := ListNodeId(nsId, infraId)
 	if err != nil {
@@ -124,8 +131,8 @@ func TransferFileToInfra(nsId string, infraId string, nodeGroupId string, nodeId
 				PrivateKey: []byte(targetPrivateKey),
 			}
 
-			// Transfer file to the Node via bastion
-			err = transferFileToNodeViaBastion(nsId, infraId, nodeId, targetSshInfo, fileData, fileName, targetPath)
+			// Transfer file to the Node according to connectMode
+			err = transferFileToNodeViaBastion(nsId, infraId, nodeId, targetSshInfo, fileData, fileName, targetPath, mode)
 
 			if err != nil {
 				result.Stderr[0] = fmt.Sprintf("Failed to transfer file: %v", err)
@@ -148,12 +155,17 @@ func TransferFileToInfra(nsId string, infraId string, nodeGroupId string, nodeId
 }
 
 // TransferFileAndCmdToInfra transfers a file to all VMs in Infra and optionally runs a shell command
-// on each Node where the file transfer succeeded.
-func TransferFileAndCmdToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, fileData []byte, fileName string, targetPath string, command string) (model.InfraFileTransferAndCmdResult, error) {
+// on each Node where the file transfer succeeded. Optional connectMode ("bastion", "direct", "auto") applies to both steps.
+func TransferFileAndCmdToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, fileData []byte, fileName string, targetPath string, command string, connectMode ...string) (model.InfraFileTransferAndCmdResult, error) {
 	result := model.InfraFileTransferAndCmdResult{}
 
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return result, err
+	}
+
 	// Step 1: transfer file to all targeted VMs
-	transferResults, err := TransferFileToInfra(nsId, infraId, nodeGroupId, nodeId, fileData, fileName, targetPath)
+	transferResults, err := TransferFileToInfra(nsId, infraId, nodeGroupId, nodeId, fileData, fileName, targetPath, mode)
 	if err != nil {
 		return result, err
 	}
@@ -175,7 +187,7 @@ func TransferFileAndCmdToInfra(nsId string, infraId string, nodeGroupId string, 
 		wg.Add(1)
 		go func(nodeId string, nodeIp string) {
 			defer wg.Done()
-			stdout, stderr, cmdErr := RunRemoteCommand(nsId, infraId, nodeId, "", []string{command})
+			stdout, stderr, cmdErr := RunRemoteCommand(nsId, infraId, nodeId, "", []string{command}, mode)
 			if stdout == nil {
 				stdout = map[int]string{}
 			}
@@ -202,9 +214,13 @@ func TransferFileAndCmdToInfra(nsId string, infraId string, nodeGroupId string, 
 	return result, nil
 }
 
-// transferFileToNodeViaBastion is a function to transfer a file to a specific Node via Bastion Host
-func transferFileToNodeViaBastion(nsId string, infraId string, nodeId string, targetSshInfo model.SshInfo, fileData []byte, fileName string, targetPath string) error {
-	return withBastionFailover(nsId, infraId, nodeId, func(bastionNode model.BastionNode) error {
+// transferFileToNodeViaBastion transfers a file to a specific Node according to connectMode (bastion, direct, auto).
+func transferFileToNodeViaBastion(nsId string, infraId string, nodeId string, targetSshInfo model.SshInfo, fileData []byte, fileName string, targetPath string, connectMode ...string) error {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return err
+	}
+	return withConnectRoute(nsId, infraId, nodeId, mode, func(bastionNode model.BastionNode) error {
 		return transferFileToNodeVia(nsId, infraId, nodeId, bastionNode, targetSshInfo, fileData, fileName, targetPath)
 	})
 }
@@ -219,24 +235,47 @@ func transferFileToNodeVia(nsId string, infraId string, nodeId string, bastionNo
 	if err != nil {
 		return fmt.Errorf("failed to get bastion Node IP and SSH port: %v", err)
 	}
+	if bastionIp == "" || net.ParseIP(bastionIp) == nil {
+		return fmt.Errorf("bastion VM (ID: %s) does not have a valid public IP address", bastionNode.NodeId)
+	}
+
+	isSelfBastion := bastionNsId == nsId && bastionNode.InfraId == infraId && bastionNode.NodeId == nodeId
 
 	// For cross-Infra/cross-NS bastions, override the target endpoint with the public IP.
 	_, _, targetSshPort, ipErr := GetNodeIp(nsId, infraId, nodeId)
-	if ipErr == nil {
+	if ipErr == nil && !isSelfBastion {
 		if resolved := resolveTargetIpForBastion(nsId, infraId, nodeId, bastionNode); resolved != "" {
 			targetSshInfo.EndPoint = fmt.Sprintf("%s:%d", resolved, targetSshPort)
 		}
 	}
 
-	bastionUserName, bastionPrivateKey, err := VerifySshUserName(bastionNsId, bastionNode.InfraId, bastionNode.NodeId, bastionIp, bastionSshPort, "")
-	if err != nil {
-		return fmt.Errorf("failed to verify SSH username for bastion: %v", err)
+	// Fail-fast Security Group check before dialing.
+	if isSelfBastion {
+		if sgErr := checkNodeSshPortOpen(nsId, infraId, nodeId, bastionSshPort, "target"); sgErr != nil {
+			return sgErr
+		}
+	} else {
+		if sgErr := checkNodeSshPortOpen(bastionNsId, bastionNode.InfraId, bastionNode.NodeId, bastionSshPort, "bastion"); sgErr != nil {
+			return sgErr
+		}
 	}
 
-	bastionSshInfo := model.SshInfo{
-		EndPoint:   fmt.Sprintf("%s:%d", bastionIp, bastionSshPort),
-		UserName:   bastionUserName,
-		PrivateKey: []byte(bastionPrivateKey),
+	bastionEndpoint := fmt.Sprintf("%s:%d", bastionIp, bastionSshPort)
+	var bastionSshInfo model.SshInfo
+	if isSelfBastion {
+		// Direct SCP to the target's public endpoint (no SSH jump).
+		targetSshInfo.EndPoint = bastionEndpoint
+		bastionSshInfo = targetSshInfo
+	} else {
+		bastionUserName, bastionPrivateKey, err := VerifySshUserName(bastionNsId, bastionNode.InfraId, bastionNode.NodeId, bastionIp, bastionSshPort, "")
+		if err != nil {
+			return fmt.Errorf("failed to verify SSH username for bastion: %v", err)
+		}
+		bastionSshInfo = model.SshInfo{
+			EndPoint:   bastionEndpoint,
+			UserName:   bastionUserName,
+			PrivateKey: []byte(bastionPrivateKey),
+		}
 	}
 
 	// Set TOFU context for bastion and target VMs
@@ -253,9 +292,13 @@ func transferFileToNodeVia(nsId string, infraId string, nodeId string, bastionNo
 
 	scpRetryCount := 3
 	for attempt := range scpRetryCount {
-		acquireBastionSlot(bastionSshInfo.EndPoint)
+		if !isSelfBastion {
+			acquireBastionSlot(bastionSshInfo.EndPoint)
+		}
 		err = runSCPWithBastion(bastionSshInfo, targetSshInfo, fileData, fileName, targetPath, bastionCtx, targetCtx)
-		releaseBastionSlot(bastionSshInfo.EndPoint)
+		if !isSelfBastion {
+			releaseBastionSlot(bastionSshInfo.EndPoint)
+		}
 
 		if err == nil {
 			break
@@ -266,6 +309,9 @@ func transferFileToNodeVia(nsId string, infraId string, nodeId string, bastionNo
 			strings.Contains(err.Error(), "EOF")
 
 		if !isTransient || attempt == scpRetryCount-1 {
+			if isSelfBastion {
+				return fmt.Errorf("failed to transfer file directly to Node: %w", err)
+			}
 			return fmt.Errorf("failed to transfer file to Node via bastion: %w", err)
 		}
 
@@ -274,11 +320,15 @@ func transferFileToNodeVia(nsId string, infraId string, nodeId string, bastionNo
 		time.Sleep(waitTime)
 	}
 
-	log.Info().Msgf("File successfully transferred to VM %s via bastion", nodeId)
+	if isSelfBastion {
+		log.Info().Msgf("File successfully transferred directly to VM %s", nodeId)
+	} else {
+		log.Info().Msgf("File successfully transferred to VM %s via bastion", nodeId)
+	}
 	return nil
 }
 
-// transferDialTimeout bounds the bastion dial and handshake of a file transfer; a bastion that accepts TCP
+// transferDialTimeout bounds the bastion/direct dial and handshake of a file transfer; an endpoint that accepts TCP
 // but never completes the handshake would otherwise hold the transfer indefinitely.
 const transferDialTimeout = 30 * time.Second
 
@@ -292,25 +342,20 @@ func dialBastionForTransfer(endpoint string, config *ssh.ClientConfig) (*ssh.Cli
 	return client, nil
 }
 
-// runSCPWithBastion is func to send a file using SCP over SSH via a Bastion host
-// bastionCtx and targetCtx are used for TOFU host key verification
-func runSCPWithBastion(bastionInfo model.SshInfo, targetInfo model.SshInfo, fileData []byte, fileName string, targetPath string, bastionCtx tofuContext, targetCtx tofuContext) error {
-	log.Info().Msg("Setting up SCP connection via Bastion Host")
-
-	// Parse the private key for the bastion host
-	bastionSigner, err := ssh.ParsePrivateKey(bastionInfo.PrivateKey)
+func dialDirectForTransfer(endpoint string, config *ssh.ClientConfig) (*ssh.Client, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), transferDialTimeout)
+	defer cancel()
+	client, err := dialSSHWithContext(ctx, "tcp", endpoint, config)
 	if err != nil {
-		return fmt.Errorf("failed to parse bastion private key: %v", err)
+		return nil, &directUnreachableError{fmt.Errorf("failed to dial target directly (%s): %v", endpoint, err)}
 	}
+	return client, nil
+}
 
-	// Create an SSH client configuration for the bastion host with TOFU host key verification
-	bastionConfig := &ssh.ClientConfig{
-		User: bastionInfo.UserName,
-		Auth: []ssh.AuthMethod{
-			ssh.PublicKeys(bastionSigner),
-		},
-		HostKeyCallback: createTOFUHostKeyCallback(bastionCtx),
-	}
+// runSCPWithBastion sends a file using SCP over SSH (direct when bastionCtx == targetCtx, otherwise via bastion).
+// bastionCtx and targetCtx are used for TOFU host key verification.
+func runSCPWithBastion(bastionInfo model.SshInfo, targetInfo model.SshInfo, fileData []byte, fileName string, targetPath string, bastionCtx tofuContext, targetCtx tofuContext) error {
+	isSelfBastion := bastionCtx == targetCtx
 
 	// Parse the private key for the target host
 	targetSigner, err := ssh.ParsePrivateKey(targetInfo.PrivateKey)
@@ -327,25 +372,47 @@ func runSCPWithBastion(bastionInfo model.SshInfo, targetInfo model.SshInfo, file
 		HostKeyCallback: createTOFUHostKeyCallback(targetCtx),
 	}
 
-	// Setup the bastion host connection
-	bastionClient, err := dialBastionForTransfer(bastionInfo.EndPoint, bastionConfig)
-	if err != nil {
-		return err
-	}
-	defer bastionClient.Close()
+	var client *ssh.Client
+	if isSelfBastion {
+		log.Info().Str("targetEndpoint", targetInfo.EndPoint).Msg("Setting up direct SCP connection (no bastion jump)")
+		client, err = dialDirectForTransfer(targetInfo.EndPoint, targetConfig)
+		if err != nil {
+			return err
+		}
+		defer client.Close()
+	} else {
+		log.Info().Msg("Setting up SCP connection via Bastion Host")
+		bastionSigner, bErr := ssh.ParsePrivateKey(bastionInfo.PrivateKey)
+		if bErr != nil {
+			return fmt.Errorf("failed to parse bastion private key: %v", bErr)
+		}
+		bastionConfig := &ssh.ClientConfig{
+			User: bastionInfo.UserName,
+			Auth: []ssh.AuthMethod{
+				ssh.PublicKeys(bastionSigner),
+			},
+			HostKeyCallback: createTOFUHostKeyCallback(bastionCtx),
+		}
 
-	// Setup the actual SSH client through the bastion host
-	conn, err := bastionClient.Dial("tcp", targetInfo.EndPoint)
-	if err != nil {
-		return fmt.Errorf("failed to dial target via bastion: %v", err)
-	}
+		bastionClient, bErr := dialBastionForTransfer(bastionInfo.EndPoint, bastionConfig)
+		if bErr != nil {
+			return bErr
+		}
+		defer bastionClient.Close()
 
-	ncc, chans, reqs, err := ssh.NewClientConn(conn, targetInfo.EndPoint, targetConfig)
-	if err != nil {
-		return fmt.Errorf("failed to create target SSH connection: %v", err)
+		conn, dErr := bastionClient.Dial("tcp", targetInfo.EndPoint)
+		if dErr != nil {
+			return fmt.Errorf("failed to dial target via bastion: %v", dErr)
+		}
+
+		ncc, chans, reqs, cErr := ssh.NewClientConn(conn, targetInfo.EndPoint, targetConfig)
+		if cErr != nil {
+			conn.Close()
+			return fmt.Errorf("failed to create target SSH connection: %v", cErr)
+		}
+		client = ssh.NewClient(ncc, chans, reqs)
+		defer client.Close()
 	}
-	client := ssh.NewClient(ncc, chans, reqs)
-	defer client.Close()
 
 	session, err := client.NewSession()
 	if err != nil {
@@ -419,13 +486,22 @@ func runSCPWithBastion(bastionInfo model.SshInfo, targetInfo model.SshInfo, file
 	}
 
 	// Log success message after file transfer is complete
-	log.Info().Msgf("File successfully transferred to %s via Bastion", targetFullPath)
+	if isSelfBastion {
+		log.Info().Msgf("File successfully transferred directly to %s", targetFullPath)
+	} else {
+		log.Info().Msgf("File successfully transferred to %s via Bastion", targetFullPath)
+	}
 
 	return nil
 }
 
-// DownloadFileFromInfraNode downloads a file from a specific Node in Infra by SCP through bastion hosts
-func DownloadFileFromInfraNode(nsId string, infraId string, nodeId string, sourcePath string) ([]byte, string, error) {
+// DownloadFileFromInfraNode downloads a file from a specific Node in Infra via SCP.
+// Optional connectMode controls routing ("bastion" default, "direct", or "auto").
+func DownloadFileFromInfraNode(nsId string, infraId string, nodeId string, sourcePath string, connectMode ...string) ([]byte, string, error) {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return nil, "", err
+	}
 
 	_, targetNodeIP, targetSshPort, err := GetNodeIp(nsId, infraId, nodeId)
 	if err != nil {
@@ -452,8 +528,8 @@ func DownloadFileFromInfraNode(nsId string, infraId string, nodeId string, sourc
 		PrivateKey: []byte(targetPrivateKey),
 	}
 
-	// Download file from VM via bastion
-	fileData, fileName, err := downloadFileFromNodeViaBastion(nsId, infraId, nodeId, targetSshInfo, sourcePath)
+	// Download file from VM according to connectMode
+	fileData, fileName, err := downloadFileFromNodeViaBastion(nsId, infraId, nodeId, targetSshInfo, sourcePath, mode)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to download file from VM: %v", err)
 	}
@@ -462,11 +538,15 @@ func DownloadFileFromInfraNode(nsId string, infraId string, nodeId string, sourc
 	return fileData, fileName, nil
 }
 
-// downloadFileFromNodeViaBastion downloads a file from a specific VM via Bastion Host using SCP
-func downloadFileFromNodeViaBastion(nsId string, infraId string, nodeId string, targetSshInfo model.SshInfo, sourcePath string) ([]byte, string, error) {
+// downloadFileFromNodeViaBastion downloads a file from a specific VM via SCP according to connectMode.
+func downloadFileFromNodeViaBastion(nsId string, infraId string, nodeId string, targetSshInfo model.SshInfo, sourcePath string, connectMode ...string) ([]byte, string, error) {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return nil, "", err
+	}
 	var fileData []byte
 	var fileName string
-	err := withBastionFailover(nsId, infraId, nodeId, func(bastionNode model.BastionNode) error {
+	err = withConnectRoute(nsId, infraId, nodeId, mode, func(bastionNode model.BastionNode) error {
 		var dlErr error
 		fileData, fileName, dlErr = downloadFileFromNodeVia(nsId, infraId, nodeId, bastionNode, targetSshInfo, sourcePath)
 		return dlErr
@@ -487,24 +567,46 @@ func downloadFileFromNodeVia(nsId string, infraId string, nodeId string, bastion
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get bastion Node IP and SSH port: %v", err)
 	}
+	if bastionIp == "" || net.ParseIP(bastionIp) == nil {
+		return nil, "", fmt.Errorf("bastion VM (ID: %s) does not have a valid public IP address", bastionNode.NodeId)
+	}
+
+	isSelfBastion := bastionNsId == nsId && bastionNode.InfraId == infraId && bastionNode.NodeId == nodeId
 
 	// For cross-Infra/cross-NS bastions, override the target endpoint with the public IP.
 	_, _, targetSshPort, ipErr := GetNodeIp(nsId, infraId, nodeId)
-	if ipErr == nil {
+	if ipErr == nil && !isSelfBastion {
 		if resolved := resolveTargetIpForBastion(nsId, infraId, nodeId, bastionNode); resolved != "" {
 			targetSshInfo.EndPoint = fmt.Sprintf("%s:%d", resolved, targetSshPort)
 		}
 	}
 
-	bastionUserName, bastionPrivateKey, err := VerifySshUserName(bastionNsId, bastionNode.InfraId, bastionNode.NodeId, bastionIp, bastionSshPort, "")
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to verify SSH username for bastion: %v", err)
+	// Fail-fast Security Group check before dialing.
+	if isSelfBastion {
+		if sgErr := checkNodeSshPortOpen(nsId, infraId, nodeId, bastionSshPort, "target"); sgErr != nil {
+			return nil, "", sgErr
+		}
+	} else {
+		if sgErr := checkNodeSshPortOpen(bastionNsId, bastionNode.InfraId, bastionNode.NodeId, bastionSshPort, "bastion"); sgErr != nil {
+			return nil, "", sgErr
+		}
 	}
 
-	bastionSshInfo := model.SshInfo{
-		EndPoint:   fmt.Sprintf("%s:%d", bastionIp, bastionSshPort),
-		UserName:   bastionUserName,
-		PrivateKey: []byte(bastionPrivateKey),
+	bastionEndpoint := fmt.Sprintf("%s:%d", bastionIp, bastionSshPort)
+	var bastionSshInfo model.SshInfo
+	if isSelfBastion {
+		targetSshInfo.EndPoint = bastionEndpoint
+		bastionSshInfo = targetSshInfo
+	} else {
+		bastionUserName, bastionPrivateKey, err := VerifySshUserName(bastionNsId, bastionNode.InfraId, bastionNode.NodeId, bastionIp, bastionSshPort, "")
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to verify SSH username for bastion: %v", err)
+		}
+		bastionSshInfo = model.SshInfo{
+			EndPoint:   bastionEndpoint,
+			UserName:   bastionUserName,
+			PrivateKey: []byte(bastionPrivateKey),
+		}
 	}
 
 	// Set TOFU context for bastion and target VMs
@@ -521,6 +623,9 @@ func downloadFileFromNodeVia(nsId string, infraId string, nodeId string, bastion
 
 	fileData, fileName, err := runSCPDownloadWithBastion(bastionSshInfo, targetSshInfo, sourcePath, bastionCtx, targetCtx)
 	if err != nil {
+		if isSelfBastion {
+			return nil, "", fmt.Errorf("failed to download file directly from VM: %w", err)
+		}
 		return nil, "", fmt.Errorf("failed to download file from VM via bastion: %w", err)
 	}
 
@@ -543,24 +648,9 @@ func normalizeRemotePath(path string) string {
 	return path
 }
 
-// runSCPDownloadWithBastion downloads a file using SCP over SSH via a Bastion host (SCP source mode: scp -f)
+// runSCPDownloadWithBastion downloads a file using SCP over SSH (direct when bastionCtx == targetCtx, otherwise via bastion; SCP source mode: scp -f)
 func runSCPDownloadWithBastion(bastionInfo model.SshInfo, targetInfo model.SshInfo, sourcePath string, bastionCtx tofuContext, targetCtx tofuContext) ([]byte, string, error) {
-	log.Info().Msgf("Setting up SCP download connection via Bastion Host for: %s", sourcePath)
-
-	// Parse the private key for the bastion host
-	bastionSigner, err := ssh.ParsePrivateKey(bastionInfo.PrivateKey)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to parse bastion private key: %v", err)
-	}
-
-	bastionConfig := &ssh.ClientConfig{
-		User: bastionInfo.UserName,
-		Auth: []ssh.AuthMethod{
-			ssh.PublicKeys(bastionSigner),
-		},
-		HostKeyCallback: createTOFUHostKeyCallback(bastionCtx),
-		Timeout:         30 * time.Second,
-	}
+	isSelfBastion := bastionCtx == targetCtx
 
 	// Parse the private key for the target host
 	targetSigner, err := ssh.ParsePrivateKey(targetInfo.PrivateKey)
@@ -577,26 +667,49 @@ func runSCPDownloadWithBastion(bastionInfo model.SshInfo, targetInfo model.SshIn
 		Timeout:         30 * time.Second,
 	}
 
-	// Setup the bastion host connection
-	bastionClient, err := dialBastionForTransfer(bastionInfo.EndPoint, bastionConfig)
-	if err != nil {
-		return nil, "", err
-	}
-	defer bastionClient.Close()
+	var client *ssh.Client
+	if isSelfBastion {
+		log.Info().Str("targetEndpoint", targetInfo.EndPoint).Msgf("Setting up direct SCP download connection (no bastion jump) for: %s", sourcePath)
+		client, err = dialDirectForTransfer(targetInfo.EndPoint, targetConfig)
+		if err != nil {
+			return nil, "", err
+		}
+		defer client.Close()
+	} else {
+		log.Info().Msgf("Setting up SCP download connection via Bastion Host for: %s", sourcePath)
+		bastionSigner, bErr := ssh.ParsePrivateKey(bastionInfo.PrivateKey)
+		if bErr != nil {
+			return nil, "", fmt.Errorf("failed to parse bastion private key: %v", bErr)
+		}
 
-	// Setup the actual SSH client through the bastion host
-	conn, err := bastionClient.Dial("tcp", targetInfo.EndPoint)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to dial target via bastion: %v", err)
-	}
+		bastionConfig := &ssh.ClientConfig{
+			User: bastionInfo.UserName,
+			Auth: []ssh.AuthMethod{
+				ssh.PublicKeys(bastionSigner),
+			},
+			HostKeyCallback: createTOFUHostKeyCallback(bastionCtx),
+			Timeout:         30 * time.Second,
+		}
 
-	ncc, chans, reqs, err := ssh.NewClientConn(conn, targetInfo.EndPoint, targetConfig)
-	if err != nil {
-		conn.Close()
-		return nil, "", fmt.Errorf("failed to create target SSH connection: %v", err)
+		bastionClient, bErr := dialBastionForTransfer(bastionInfo.EndPoint, bastionConfig)
+		if bErr != nil {
+			return nil, "", bErr
+		}
+		defer bastionClient.Close()
+
+		conn, dErr := bastionClient.Dial("tcp", targetInfo.EndPoint)
+		if dErr != nil {
+			return nil, "", fmt.Errorf("failed to dial target via bastion: %v", dErr)
+		}
+
+		ncc, chans, reqs, cErr := ssh.NewClientConn(conn, targetInfo.EndPoint, targetConfig)
+		if cErr != nil {
+			conn.Close()
+			return nil, "", fmt.Errorf("failed to create target SSH connection: %v", cErr)
+		}
+		client = ssh.NewClient(ncc, chans, reqs)
+		defer client.Close()
 	}
-	client := ssh.NewClient(ncc, chans, reqs)
-	defer client.Close()
 
 	session, err := client.NewSession()
 	if err != nil {
@@ -720,6 +833,10 @@ func runSCPDownloadWithBastion(bastionInfo model.SshInfo, targetInfo model.SshIn
 		log.Warn().Err(err).Msgf("SCP session exit (file data received successfully), stderr: %s", stderrBuf.String())
 	}
 
-	log.Info().Msgf("File '%s' (%d bytes) successfully downloaded via Bastion", fileName, fileSize)
+	if isSelfBastion {
+		log.Info().Msgf("File '%s' (%d bytes) successfully downloaded directly", fileName, fileSize)
+	} else {
+		log.Info().Msgf("File '%s' (%d bytes) successfully downloaded via Bastion", fileName, fileSize)
+	}
 	return fileData, fileName, nil
 }

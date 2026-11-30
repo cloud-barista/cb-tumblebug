@@ -367,16 +367,22 @@ func TbInfraCmdReqStructLevelValidation(sl validator.StructLevel) {
 
 // RemoteCommandToInfra is func to command to all Nodes in Infra by SSH
 // It now supports user-configurable timeout via InfraCmdReq.TimeoutMinutes
+// and optional connectMode ("bastion", "direct", "auto"; defaults to "bastion").
 // Returns the task ID in x-task-id for tracking and cancellation
-func RemoteCommandToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, labelSelector string, req *model.InfraCmdReq, xRequestId string) ([]model.SshCmdResult, error) {
-	return remoteCommandToInfra(nsId, infraId, nodeGroupId, nodeId, labelSelector, req, xRequestId, true)
+func RemoteCommandToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, labelSelector string, req *model.InfraCmdReq, xRequestId string, connectMode ...string) ([]model.SshCmdResult, error) {
+	return remoteCommandToInfra(nsId, infraId, nodeGroupId, nodeId, labelSelector, req, xRequestId, true, connectMode...)
 }
 
 // remoteCommandToInfra runs the command; publishDone is false for one phase of a post-deployment script,
 // whose stream ends with the script and not with the phase
-func remoteCommandToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, labelSelector string, req *model.InfraCmdReq, xRequestId string, publishDone bool) ([]model.SshCmdResult, error) {
+func remoteCommandToInfra(nsId string, infraId string, nodeGroupId string, nodeId string, labelSelector string, req *model.InfraCmdReq, xRequestId string, publishDone bool, connectMode ...string) ([]model.SshCmdResult, error) {
 
-	err := common.CheckString(nsId)
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return nil, err
+	}
+
+	err = common.CheckString(nsId)
 	if err != nil {
 		log.Error().Err(err).Msg("")
 		return nil, err
@@ -631,17 +637,24 @@ func remoteCommandToInfra(nsId string, infraId string, nodeGroupId string, nodeI
 	// subnet block the deferred bastions of every other, unrelated subnet.
 	activeBastions := map[string]bool{}
 	targetBastionOf := map[string]string{} // target -> its bastion, when the bastion is a DIFFERENT VM in this batch
-	{
+	if mode != ConnectModeDirect {
 		// Cheap lookup: for each target, find its assigned bastion. If that
 		// bastion ID matches another target in this batch (and is a different
 		// VM), mark the bastion as "active for siblings". Errors during
 		// lookup are non-fatal — we conservatively launch such nodes
 		// immediately so behavior degrades to the previous all-parallel mode.
+		// In ConnectModeDirect no node tunnels through a bastion, so deferral is skipped.
+		// In ConnectModeAuto, nodes eligible for direct SSH likewise skip bastion deferral.
 		nodeIdSet := make(map[string]bool, len(nodeList))
 		for _, n := range nodeList {
 			nodeIdSet[n] = true
 		}
 		for _, n := range nodeList {
+			if mode == ConnectModeAuto {
+				if _, _, reason := probeDirectConnect(nsId, infraId, n); reason == "" {
+					continue // connects directly — will not tunnel through a sibling bastion
+				}
+			}
 			bs, err := GetBastionNodes(nsId, infraId, n)
 			if err != nil || len(bs) == 0 {
 				continue
@@ -705,12 +718,13 @@ func remoteCommandToInfra(nsId string, infraId string, nodeGroupId string, nodeI
 			nodeCtx, nodeCancel := context.WithCancel(parentCtx)
 			registerCancelFunc(xRequestId, nodeId, nsId, infraId, cmdIndex, nodeCancel)
 
-			// Inject SSE streaming metadata into context so runSSHWithContext can publish log lines
+			// Inject SSE streaming metadata and connectMode into context
 			nodeCtx = withSSHLogMeta(nodeCtx, &sshLogMeta{
 				XRequestId:   xRequestId,
 				NodeId:       nodeId,
 				CommandIndex: cmdIndex,
 			})
+			nodeCtx = withConnectMode(nodeCtx, mode)
 
 			// Execute and clean up
 			result := runRemoteCommandWithContextAndStatus(nodeCtx, nsId, infraId, nodeId, req.UserName, cmds, cmdIndex)
@@ -1043,9 +1057,10 @@ func RunRemoteCommandWithContext(ctx context.Context, nsId string, infraId strin
 	default:
 	}
 
-	// The bastion is picked per attempt: an auto-assigned one that cannot be reached is replaced by another
+	// Route according to connectMode in ctx ("bastion" default, "direct", or "auto").
 	stdoutResults, stderrResults := map[int]string{}, map[int]string{}
-	err = withBastionFailover(nsId, infraId, nodeId, func(bastionNode model.BastionNode) error {
+	mode := connectModeFromContext(ctx)
+	err = withConnectRoute(nsId, infraId, nodeId, mode, func(bastionNode model.BastionNode) error {
 		var runErr error
 		stdoutResults, stderrResults, runErr = runRemoteCommandVia(ctx, nsId, infraId, nodeId, bastionNode,
 			targetNodeIP, targetSshPort, targetUserName, targetPrivateKey, cmds)
@@ -1229,8 +1244,12 @@ func runRemoteCommandVia(ctx context.Context, nsId, infraId, nodeId string, bast
 // RunRemoteCommand is the legacy function for backward compatibility
 // It calls RunRemoteCommandWithContext with a background context (no timeout)
 // Deprecated: Use RunRemoteCommandWithContext for new implementations
-func RunRemoteCommand(nsId string, infraId string, nodeId string, givenUserName string, cmds []string) (map[int]string, map[int]string, error) {
-	return RunRemoteCommandWithContext(context.Background(), nsId, infraId, nodeId, givenUserName, cmds)
+func RunRemoteCommand(nsId string, infraId string, nodeId string, givenUserName string, cmds []string, connectMode ...string) (map[int]string, map[int]string, error) {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return map[int]string{}, map[int]string{}, err
+	}
+	return RunRemoteCommandWithContext(withConnectMode(context.Background(), mode), nsId, infraId, nodeId, givenUserName, cmds)
 }
 
 // RunRemoteCommandAsync is func to execute a SSH command to a Node (async call)

@@ -3247,6 +3247,18 @@ paths:
         schema:
           type: string
           default: "false"
+      - name: connectMode
+        in: query
+        description: "SSH connection routing mode: bastion (default, via assigned\
+          \ bastion), direct (dial node public IP directly, fail if unavailable),\
+          \ auto (prefer direct when public IP and SSH port allow, fallback to bastion)"
+        schema:
+          type: string
+          default: bastion
+          enum:
+          - bastion
+          - direct
+          - auto
       - name: x-request-id
         in: header
         description: Custom request ID
@@ -3280,6 +3292,12 @@ paths:
                 type: object
                 additionalProperties:
                   type: string
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
         "404":
           description: Not Found
           content:
@@ -4110,6 +4128,17 @@ paths:
         schema:
           type: string
           default: g1-1
+      - name: connectMode
+        in: query
+        description: "SSH connection routing mode: bastion (default), direct (dial\
+          \ node public IP directly), auto (prefer direct, fallback to bastion)"
+        schema:
+          type: string
+          default: bastion
+          enum:
+          - bastion
+          - direct
+          - auto
       - name: x-request-id
         in: header
         description: Custom request ID
@@ -6967,6 +6996,17 @@ paths:
         schema:
           type: string
           default: g1-1
+      - name: connectMode
+        in: query
+        description: "SSH connection routing mode: bastion (default), direct (dial\
+          \ node public IP directly), auto (prefer direct, fallback to bastion)"
+        schema:
+          type: string
+          default: bastion
+          enum:
+          - bastion
+          - direct
+          - auto
       - name: x-credential-holder
         in: header
         description: Credential holder ID
@@ -18613,6 +18653,17 @@ paths:
         schema:
           type: string
           default: g1-1
+      - name: connectMode
+        in: query
+        description: "SSH connection routing mode: bastion (default), direct (dial\
+          \ node public IP directly), auto (prefer direct, fallback to bastion)"
+        schema:
+          type: string
+          default: bastion
+          enum:
+          - bastion
+          - direct
+          - auto
       - name: x-request-id
         in: header
         description: Custom request ID
@@ -18697,6 +18748,17 @@ paths:
         description: Node ID to limit file transfer scope to a single node
         schema:
           type: string
+      - name: connectMode
+        in: query
+        description: "SSH connection routing mode: bastion (default), direct (dial\
+          \ node public IP directly), auto (prefer direct, fallback to bastion)"
+        schema:
+          type: string
+          default: bastion
+          enum:
+          - bastion
+          - direct
+          - auto
       - name: x-request-id
         in: header
         description: Custom request ID

@@ -6,10 +6,12 @@ Copyright 2019 The Cloud-Barista Authors.
 package infra
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -20,6 +22,72 @@ import (
 	"github.com/cloud-barista/cb-tumblebug/src/core/resource"
 	"github.com/rs/zerolog/log"
 )
+
+// ConnectMode controls how CB-Tumblebug routes SSH/SCP connections to target VMs.
+const (
+	// ConnectModeBastion routes through an assigned bastion host (default, backward compatible).
+	ConnectModeBastion = "bastion"
+	// ConnectModeDirect dials the target VM's public IP directly without a bastion jump;
+	// fails fast if the target has no valid public IP or its Security Group blocks SSH.
+	ConnectModeDirect = "direct"
+	// ConnectModeAuto prefers direct connection to the target VM's public IP when eligible,
+	// falling back transparently to the bastion route for private-only or firewalled targets.
+	ConnectModeAuto = "auto"
+)
+
+type connectModeCtxKey struct{}
+
+// NormalizeConnectMode validates and canonicalizes a connectMode query parameter.
+// Empty string defaults to ConnectModeBastion.
+func NormalizeConnectMode(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", ConnectModeBastion:
+		return ConnectModeBastion, nil
+	case ConnectModeDirect:
+		return ConnectModeDirect, nil
+	case ConnectModeAuto:
+		return ConnectModeAuto, nil
+	default:
+		return "", fmt.Errorf("invalid connectMode %q: must be one of %s, %s, %s",
+			raw, ConnectModeBastion, ConnectModeDirect, ConnectModeAuto)
+	}
+}
+
+func resolveConnectModeArg(args ...string) (string, error) {
+	if len(args) == 0 {
+		return ConnectModeBastion, nil
+	}
+	return NormalizeConnectMode(args[0])
+}
+
+func withConnectMode(ctx context.Context, mode string) context.Context {
+	if mode == "" {
+		mode = ConnectModeBastion
+	}
+	return context.WithValue(ctx, connectModeCtxKey{}, mode)
+}
+
+func connectModeFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ConnectModeBastion
+	}
+	if v, ok := ctx.Value(connectModeCtxKey{}).(string); ok && v != "" {
+		return v
+	}
+	return ConnectModeBastion
+}
+
+// directUnreachableError reports that a direct TCP/SSH dial to the target's public IP
+// failed before any command or transfer started, allowing ConnectModeAuto to fall back safely.
+type directUnreachableError struct{ err error }
+
+func (e *directUnreachableError) Error() string { return e.err.Error() }
+func (e *directUnreachableError) Unwrap() error { return e.err }
+
+func isDirectUnreachable(err error) bool {
+	var e *directUnreachableError
+	return errors.As(err, &e)
+}
 
 // bastionMaxConcurrency is the maximum number of concurrent SSH connections
 // allowed per bastion host. It matches the OpenSSH default MaxStartups value (10)
@@ -123,6 +191,68 @@ func needsInfraBastion(bastions []model.BastionNode, nsId, infraId string) bool 
 		}
 	}
 	return true
+}
+
+// canConnectDirectly checks whether a target node can be dialed directly over its public IP
+// without going through a bastion (valid public IP + Security Group allows inbound SSH).
+func canConnectDirectly(nsId, infraId, nodeId string) (string, int, string) {
+	publicIP, _, sshPort, err := GetNodeIp(nsId, infraId, nodeId)
+	if err != nil {
+		return "", 0, fmt.Sprintf("failed to get node IP: %v", err)
+	}
+	if publicIP == "" || net.ParseIP(publicIP) == nil {
+		return "", 0, fmt.Sprintf("node %q does not have a valid public IP address", nodeId)
+	}
+	if sgErr := checkNodeSshPortOpen(nsId, infraId, nodeId, sshPort, "target"); sgErr != nil {
+		return publicIP, sshPort, sgErr.Error()
+	}
+	return publicIP, sshPort, ""
+}
+
+// Test hooks for withConnectRoute. Production code uses canConnectDirectly and withBastionFailover.
+var (
+	probeDirectConnect = canConnectDirectly
+	runBastionRoute    = withBastionFailover
+)
+
+// withConnectRoute dispatches fn according to connectMode ("bastion", "direct", or "auto").
+// Direct connections pass a self-bastion descriptor (target == bastion), which downstream SSH/SCP/Terminal
+// transports short-circuit into a direct dial to the target VM's public IP with zero bastion jump.
+func withConnectRoute(nsId, infraId, nodeId, connectMode string, fn func(bastion model.BastionNode) error) error {
+	mode, err := NormalizeConnectMode(connectMode)
+	if err != nil {
+		return err
+	}
+
+	switch mode {
+	case ConnectModeDirect:
+		if _, _, reason := probeDirectConnect(nsId, infraId, nodeId); reason != "" {
+			return fmt.Errorf("direct SSH connection unavailable for node %q: %s", nodeId, reason)
+		}
+		selfNode := model.BastionNode{NsId: nsId, InfraId: infraId, NodeId: nodeId}
+		return fn(selfNode)
+
+	case ConnectModeAuto:
+		if _, _, reason := probeDirectConnect(nsId, infraId, nodeId); reason == "" {
+			selfNode := model.BastionNode{NsId: nsId, InfraId: infraId, NodeId: nodeId}
+			directErr := fn(selfNode)
+			if directErr == nil || !isDirectUnreachable(directErr) {
+				return directErr
+			}
+			log.Warn().Err(directErr).
+				Str("nsId", nsId).Str("infraId", infraId).Str("nodeId", nodeId).
+				Msg("connectMode=auto: direct SSH unreachable, falling back to bastion")
+		} else {
+			log.Debug().
+				Str("nsId", nsId).Str("infraId", infraId).Str("nodeId", nodeId).
+				Str("reason", reason).
+				Msg("connectMode=auto: target not eligible for direct SSH, using bastion")
+		}
+		return runBastionRoute(nsId, infraId, nodeId, fn)
+
+	default:
+		return runBastionRoute(nsId, infraId, nodeId, fn)
+	}
 }
 
 // withBastionFailover runs fn through the bastion picked for the target. When that bastion cannot be reached
