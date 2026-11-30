@@ -118,6 +118,8 @@ func RunServer() {
 	e.Use(middlewares.SlowRequestLogger(logfilter.APISkipPatterns, 2*time.Second))
 
 	e.Use(middleware.Recover())
+	// "*" (forward) and objectKey go on to CB-Spider as the client encoded them; the image handlers decode imageId themselves
+	e.Use(middlewares.DecodePathParams("*", "objectKey", "imageId"))
 	e.Use(middleware.GzipWithConfig(middleware.GzipConfig{
 		Level: 5,
 		Skipper: func(c echo.Context) bool {

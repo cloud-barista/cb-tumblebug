@@ -42,6 +42,7 @@ type TerminalTicket struct {
 	InfraId          string    `json:"infraId"`
 	NodeId           string    `json:"nodeId"`
 	UserName         string    `json:"userName,omitempty"`
+	ConnectMode      string    `json:"connectMode,omitempty"`
 	CredentialHolder string    `json:"credentialHolder,omitempty"`
 	ExpiresAt        time.Time `json:"expiresAt"`
 }
@@ -58,7 +59,12 @@ func sweepExpiredTerminalTickets(now time.Time) {
 }
 
 // IssueTerminalTicket validates the target node and mints a single-use ticket for WebSocket terminal upgrade.
-func IssueTerminalTicket(nsId, infraId, nodeId, userName, credentialHolder string, ttl time.Duration) (*TerminalTicket, error) {
+// Optional connectMode ("bastion", "direct", "auto") controls whether the terminal session routes via bastion or connects directly.
+func IssueTerminalTicket(nsId, infraId, nodeId, userName, credentialHolder string, ttl time.Duration, connectMode ...string) (*TerminalTicket, error) {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return nil, err
+	}
 	if err := common.CheckString(nsId); err != nil {
 		return nil, fmt.Errorf("invalid nsId: %w", err)
 	}
@@ -103,6 +109,7 @@ func IssueTerminalTicket(nsId, infraId, nodeId, userName, credentialHolder strin
 		InfraId:          infraId,
 		NodeId:           nodeId,
 		UserName:         userName,
+		ConnectMode:      mode,
 		CredentialHolder: credentialHolder,
 		ExpiresAt:        now.Add(ttl),
 	}
@@ -228,9 +235,13 @@ func resolveTerminalUserAndKey(nsId, infraId, nodeId, nodeIp string, sshPort int
 	return user, privateKey, nil
 }
 
-// OpenNodeTerminalSession dials the target Infra node (automatically routing via an assigned
-// Bastion when the node is in a private subnet) and starts an interactive xterm-256color shell.
-func OpenNodeTerminalSession(ctx context.Context, nsId, infraId, nodeId, givenUserName string, cols, rows int, onStatus func(string)) (*TerminalSession, error) {
+// OpenNodeTerminalSession dials the target Infra node according to optional connectMode
+// ("bastion" default, "direct", or "auto") and starts an interactive xterm-256color shell.
+func OpenNodeTerminalSession(ctx context.Context, nsId, infraId, nodeId, givenUserName string, cols, rows int, onStatus func(string), connectMode ...string) (*TerminalSession, error) {
+	mode, err := resolveConnectModeArg(connectMode...)
+	if err != nil {
+		return nil, err
+	}
 	notify := func(msg string) {
 		if onStatus != nil {
 			onStatus(msg)
@@ -247,7 +258,7 @@ func OpenNodeTerminalSession(ctx context.Context, nsId, infraId, nodeId, givenUs
 	}
 
 	var opened *TerminalSession
-	err = withBastionFailover(nsId, infraId, nodeId, func(bastionNode model.BastionNode) error {
+	err = withConnectRoute(nsId, infraId, nodeId, mode, func(bastionNode model.BastionNode) error {
 		if bastionNode.NodeId == "" {
 			return fmt.Errorf("bastion node has empty Node ID")
 		}
@@ -391,20 +402,20 @@ func openSSHInteractiveSession(
 	var bastionClient *ssh.Client
 	var targetClient *ssh.Client
 
-	// Hold the per-bastion handshake concurrency slot ONLY while authenticating so
-	// long-running interactive shells do not block batch RemoteCommand executions.
+	// Hold the per-bastion handshake concurrency slot ONLY while authenticating via a shared bastion
+	// so long-running interactive shells do not block batch RemoteCommand executions.
 	handshakeErr := func() error {
-		acquireBastionSlot(bastionInfo.EndPoint)
-		defer releaseBastionSlot(bastionInfo.EndPoint)
-
 		if isSelfBastion {
 			c, dErr := dialSSHWithContext(dialCtx, "tcp", targetInfo.EndPoint, targetConfig)
 			if dErr != nil {
-				return fmt.Errorf("direct SSH connection to %s as %q failed: %w", targetInfo.EndPoint, targetInfo.UserName, dErr)
+				return &directUnreachableError{fmt.Errorf("direct SSH connection to %s as %q failed: %w", targetInfo.EndPoint, targetInfo.UserName, dErr)}
 			}
 			targetClient = c
 			return nil
 		}
+
+		acquireBastionSlot(bastionInfo.EndPoint)
+		defer releaseBastionSlot(bastionInfo.EndPoint)
 
 		bClient, bErr := dialSSHWithContext(dialCtx, "tcp", bastionInfo.EndPoint, bastionConfig)
 		if bErr != nil {
