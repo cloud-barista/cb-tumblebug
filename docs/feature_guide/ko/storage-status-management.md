@@ -23,6 +23,33 @@
 - **상태 상수는 도메인 별칭(Alias)을 사용합니다.** `StorageStatus*` 상수는 `model/condition.go`에 정의된 공통 `ResourceStatus*` 기본 상수의 별칭입니다. 이를 통해 공통의 단일 진실 공급원을 공유하면서도 각 도메인이 독립적으로 확장될 수 있습니다.
 - **Register/Deregister를 지원하지 않습니다.** 네트워크 리소스와 달리 스토리지 리소스는 Register/Deregister 작업을 지원하지 않습니다. 따라서 `StorageStatus*` 집합에서는 의도적으로 `Registering` 및 `Deregistering` 상태가 제외되어 있습니다.
 
+### 1.3. 아키텍처 개요
+
+CB-Tumblebug는 네임스페이스 기반 Object Storage **제어 평면(Control Plane)**(버킷 CRUD, CORS, Versioning, `/objectStorage/support` 지원 기능 조회, `HEAD` 메타데이터 및 Presigned URL 발급)과 클라이언트-CSP 간 직접 전송을 수행하는 **데이터 평면(Data Plane)**을 분리하여 운영합니다.
+
+```mermaid
+flowchart TB
+    subgraph CP["Control Plane: Namespaced Self-Managed Object Storage API (Legacy Proxy Removed)"]
+        direction LR
+        Client["Client<br/>(CLI / MapUI / SDK)"] --> A2["CSP Feature Discovery<br/>GET /objectStorage/support"]
+        Client --> A1["Bucket, CORS & Versioning<br/>/ns/{nsId}/resources/objectStorage"]
+        Client --> A3["Object HEAD (Content-Length)<br/>& Presigned URL API"]
+
+        A2 --> Meta["Tumblebug Meta DB &<br/>CSP Capability Registry"]
+        A1 --> Spider["CB-Spider<br/>S3 / Native Adapter"]
+        A3 --> Spider
+        Spider --> CSPs["10 Multi-Cloud CSPs<br/>AWS, Azure, GCP, Alibaba, Tencent,<br/>IBM, NCP, NHN, KT, OpenStack"]
+    end
+
+    subgraph DP["Data Plane: Direct Client-to-CSP Object Transfer (No Tumblebug Proxy)"]
+        direction LR
+        DC["Client<br/>(Direct PUT / GET)"] -->|"S3 SigV4 Presigned URL"| S3["S3-Compatible CSPs (9)<br/>AWS, GCP, Alibaba, Tencent, IBM,<br/>NCP, NHN, KT, OpenStack"]
+        DC -->|"Azure Blob SAS URL<br/>(+ x-ms-blob-type Header)"| AZ["Azure Blob Storage<br/>(Native Blob SAS)"]
+    end
+
+    CP -.->|"Issue Standard Presigned URL<br/>(S3 SigV4 / Azure Blob SAS)"| DP
+```
+
 ---
 
 ## 2. 상태 값 (Status Values)
@@ -98,19 +125,18 @@ Object Storage는 하위 리소스가 없으므로 `ChildrenReady` 조건을 사
 Object Storage 리소스는 Spider S3 호환 API를 통해 생성 및 삭제됩니다.
 Register/Deregister 작업은 지원하지 않습니다.
 
-```
-    ┌──────────┐  OK    ┌───────────┐
-────▶ Creating  ├───────▶│ Available  │
-    └────┬─────┘        └─────┬─────┘
-         │ Fail                │
-         ▼                    └── Delete ──▶ Deleting
-    ┌───────────┐                                │ OK → (removed)
-    │  Failed   │                                │ Fail
-    │(Creating) │                                ▼
-    └───────────┘                          ┌──────────┐
-                                           │ Failed   │
-                                           │(Deleting)│
-                                           └──────────┘
+```mermaid
+flowchart LR
+    S1(( )) -->|Create| Creating
+    Creating -->|OK| Available
+    Creating -->|Fail| FC["Failed<br/>(CreationFailed)"]
+    FC -.->|"Delete / Prune"| Cleanup(["(cleanup)"])
+
+    Available -->|Delete| Deleting
+    Deleting -->|OK| Removed(["(removed)"])
+    Deleting -->|Fail| FD["Failed<br/>(DeletionFailed)"]
+    FD -.->|"Auto / Manual Reconcile<br/>(Restore if CSP Alive)"| Available
+    FD -.->|"Reconcile & Prune<br/>(If CSP Missing)"| Cleanup
 ```
 
 **처리되는 Object Storage 실패 지점:**

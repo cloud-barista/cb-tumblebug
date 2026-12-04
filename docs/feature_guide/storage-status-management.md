@@ -27,6 +27,33 @@ domain-specific aliases (`StorageStatus*`) for storage resources.
 - **Status constants use domain aliases.** `StorageStatus*` constants are aliases of the common `ResourceStatus*` base, defined in `model/condition.go`. This allows each domain to extend independently while sharing a common source of truth.
 - **No Register/Deregister.** Unlike network resources, storage resources do not support Register/Deregister operations. The `StorageStatus*` set intentionally excludes `Registering` and `Deregistering` states.
 
+### 1.3. Architecture Overview
+
+CB-Tumblebug separates namespaced Object Storage **Control Plane** operations (bucket CRUD, CORS, versioning, `/objectStorage/support` capability discovery, `HEAD` metadata, and Presigned URL issuance) from **Data Plane** object transfers so clients upload and download objects directly with each CSP.
+
+```mermaid
+flowchart TB
+    subgraph CP["Control Plane: Namespaced Self-Managed Object Storage API (Legacy Proxy Removed)"]
+        direction LR
+        Client["Client<br/>(CLI / MapUI / SDK)"] --> A2["CSP Feature Discovery<br/>GET /objectStorage/support"]
+        Client --> A1["Bucket, CORS & Versioning<br/>/ns/{nsId}/resources/objectStorage"]
+        Client --> A3["Object HEAD (Content-Length)<br/>& Presigned URL API"]
+
+        A2 --> Meta["Tumblebug Meta DB &<br/>CSP Capability Registry"]
+        A1 --> Spider["CB-Spider<br/>S3 / Native Adapter"]
+        A3 --> Spider
+        Spider --> CSPs["10 Multi-Cloud CSPs<br/>AWS, Azure, GCP, Alibaba, Tencent,<br/>IBM, NCP, NHN, KT, OpenStack"]
+    end
+
+    subgraph DP["Data Plane: Direct Client-to-CSP Object Transfer (No Tumblebug Proxy)"]
+        direction LR
+        DC["Client<br/>(Direct PUT / GET)"] -->|"S3 SigV4 Presigned URL"| S3["S3-Compatible CSPs (9)<br/>AWS, GCP, Alibaba, Tencent, IBM,<br/>NCP, NHN, KT, OpenStack"]
+        DC -->|"Azure Blob SAS URL<br/>(+ x-ms-blob-type Header)"| AZ["Azure Blob Storage<br/>(Native Blob SAS)"]
+    end
+
+    CP -.->|"Issue Standard Presigned URL<br/>(S3 SigV4 / Azure Blob SAS)"| DP
+```
+
 ---
 
 ## 2. Status Values
@@ -102,19 +129,18 @@ See `docs/feature_guide/resource-reconciliation.md` for the full diagnostic stat
 Object Storage resources are created and deleted via the Spider S3-compatible API.
 They do not support Register/Deregister operations.
 
-```
-    ┌──────────┐  OK    ┌───────────┐
-────▶ Creating  ├───────▶│ Available  │
-    └────┬─────┘        └─────┬─────┘
-         │ Fail                │
-         ▼                    └── Delete ──▶ Deleting
-    ┌───────────┐                                │ OK → (removed)
-    │  Failed   │                                │ Fail
-    │(Creating) │                                ▼
-    └───────────┘                          ┌──────────┐
-                                           │ Failed   │
-                                           │(Deleting)│
-                                           └──────────┘
+```mermaid
+flowchart LR
+    S1(( )) -->|Create| Creating
+    Creating -->|OK| Available
+    Creating -->|Fail| FC["Failed<br/>(CreationFailed)"]
+    FC -.->|"Delete / Prune"| Cleanup(["(cleanup)"])
+
+    Available -->|Delete| Deleting
+    Deleting -->|OK| Removed(["(removed)"])
+    Deleting -->|Fail| FD["Failed<br/>(DeletionFailed)"]
+    FD -.->|"Auto / Manual Reconcile<br/>(Restore if CSP Alive)"| Available
+    FD -.->|"Reconcile & Prune<br/>(If CSP Missing)"| Cleanup
 ```
 
 **Object Storage failure points handled:**
