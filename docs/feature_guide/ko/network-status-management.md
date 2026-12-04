@@ -102,71 +102,56 @@ type Condition struct {
 
 ### 4.1. VNet 상태 전이
 
-```
-                         ┌──────────────────────────────────────────┐
-                         │                                          │
-    ┌──────────┐  OK     │  ┌───────────┐                           │
-────▶ Creating  ├────────▶──▶ Available  │                           │
-    └────┬─────┘         │  └─────┬─────┘                           │
-         │ Fail           │        │                                 │
-         ▼               │        │ From Available:                  │
-    ┌─────────┐  Reconcile│        │                                 │
-    │ Failed  ├──────────▶│        ├── Delete ──▶ Deleting ──OK──▶ (removed)
-    │(Reason: │          │        │                 │ Fail           │
-    │Creating)│          │        │                 ▼               │
-    └─────────┘          │        │           ┌──────────┐          │
-                         │        │           │ Failed   │─Reconcile▶
-                         │        │           │(Deleting)│  /Force  │
-                         │        │           └──────────┘          │
-                         │        │                                 │
-                         │        └── Deregister ──▶ Deregistering   │
-                         │                              │ OK→(removed)
-                         │                              │ Fail       │
-                         │                              ▼           │
-                         │                        ┌──────────────┐  │
-                         │                        │   Failed     │──▶
-                         │                        │(Deregistering)│  │
-                         │                        └──────────────┘  │
-                         │                                          │
-    ┌─────────────┐ OK   │                                          │
-────▶ Registering  ├─────▶──────────────────────────────────────────┘
-    └──────┬──────┘
-           │ Fail
-           ▼
-    ┌─────────────┐
-    │   Failed    │──Reconcile──▶ (cleanup)
-    │(Registering)│
-    └─────────────┘
+```mermaid
+flowchart LR
+    S1(( )) -->|Create| Creating
+    Creating -->|OK| Available
+    Creating -->|Fail| FC["Failed<br/>(CreationFailed)"]
+    FC -.->|"Delete / Prune"| Cleanup(["(cleanup)"])
+
+    S2(( )) -->|Register| Registering
+    Registering -->|OK| Available
+    Registering -->|Fail| FR["Failed<br/>(RegisterFailed)"]
+    FR -.->|"Delete / Prune"| Cleanup
+
+    Available -->|Delete| Deleting
+    Deleting -->|OK| Removed(["(removed)"])
+    Deleting -->|Fail| FD["Failed<br/>(DeletionFailed)"]
+    FD -.->|"Auto / Manual Reconcile<br/>(Auto-managed, CSP Alive)"| Available
+    FD -.->|"Reconcile & Prune<br/>(CSP Missing)"| Cleanup
+
+    Available -->|Deregister| Deregistering
+    Deregistering -->|OK| Removed
+    Deregistering -->|Fail| FDR["Failed<br/>(DeregisterFailed)"]
+    FDR -.->|"Reconcile<br/>(CSP Alive)"| Available
+    FDR -.->|"Reconcile & Prune<br/>(CSP Missing)"| Cleanup
 ```
 
 ### 4.2. Subnet 상태 전이
 
-```
-    ┌──────────┐  OK    ┌───────────┐
-────▶ Creating  ├───────▶│ Available  │
-    └────┬─────┘        └─────┬─────┘
-         │ Fail                │
-         ▼                    ├── Delete ──▶ Deleting
-    ┌───────────┐             │                  │ OK → (removed)
-    │  Failed   │             │                  │ Fail
-    │(Creating) │──Reconcile──▶                  ▼
-    └───────────┘  (cleanup)  │            ┌──────────┐
-                              │            │ Failed   │
-                              │            │(Deleting)│──Reconcile/Force
-                              │            └──────────┘     ──▶ (cleanup)
-                              │
-                              └── Deregister ──▶ Deregistering
-                                                     │ OK → (removed)
-                                                     │ Fail → Failed
+```mermaid
+flowchart LR
+    S1(( )) -->|Create| Creating
+    Creating -->|OK| Available
+    Creating -->|Fail| FC["Failed<br/>(CreationFailed)"]
+    FC -.->|"Delete / Prune"| Cleanup(["(cleanup)"])
 
-    ┌─────────────┐  OK    ┌───────────┐
-────▶ Registering  ├───────▶│ Available  │
-    └──────┬──────┘        └───────────┘
-           │ Fail
-           ▼
-    ┌───────────┐
-    │  Failed   │──Reconcile──▶ (cleanup)
-    └───────────┘
+    S2(( )) -->|Register| Registering
+    Registering -->|OK| Available
+    Registering -->|Fail| FR["Failed<br/>(RegisterFailed)"]
+    FR -.->|"Delete / Prune"| Cleanup
+
+    Available -->|Delete| Deleting
+    Deleting -->|OK| Removed(["(removed)"])
+    Deleting -->|Fail| FD["Failed<br/>(DeletionFailed)"]
+    FD -.->|"Auto / Manual Reconcile<br/>(CSP Alive)"| Available
+    FD -.->|"Reconcile & Prune<br/>(CSP Missing)"| Cleanup
+
+    Available -->|Deregister| Deregistering
+    Deregistering -->|OK| Removed
+    Deregistering -->|Fail| FDR["Failed<br/>(DeregisterFailed)"]
+    FDR -.->|"Reconcile<br/>(CSP Alive)"| Available
+    FDR -.->|"Reconcile & Prune<br/>(CSP Missing)"| Cleanup
 ```
 
 ### 4.3. VPN 상태 전이
@@ -174,19 +159,18 @@ type Condition struct {
 VPN 리소스는 Terrarium API를 통해 생성 및 삭제됩니다.
 Register/Deregister 작업은 지원하지 않습니다.
 
-```
-    ┌──────────┐  OK    ┌───────────┐
-────▶ Creating  ├───────▶│ Available  │
-    └────┬─────┘        └─────┬─────┘
-         │ Fail                │
-         ▼                    └── Delete ──▶ Deleting
-    ┌───────────┐                                │ OK → (removed)
-    │  Failed   │                                │ Fail
-    │(Creating) │                                ▼
-    └───────────┘                          ┌──────────┐
-                                           │ Failed   │
-                                           │(Deleting)│
-                                           └──────────┘
+```mermaid
+flowchart LR
+    S1(( )) -->|Create| Creating
+    Creating -->|OK| Available
+    Creating -->|Fail| FC["Failed<br/>(CreationFailed)"]
+    FC -.->|"Delete / Reconcile"| Cleanup(["(cleanup)"])
+
+    Available -->|Delete| Deleting
+    Deleting -->|OK| Removed(["(removed)"])
+    Deleting -->|Fail| FD["Failed<br/>(DeletionFailed)"]
+    FD -.->|"Auto / Manual Reconcile<br/>(CSP Alive)"| Available
+    FD -.->|"Reconcile & Prune<br/>(CSP Missing)"| Cleanup
 ```
 
 **처리되는 VPN 실패 지점:**
