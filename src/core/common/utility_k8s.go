@@ -141,6 +141,43 @@ func GetAvailableK8sNodeImage(providerName string, regionName string) (*[]model.
 	return nil, fmt.Errorf("no available kubernetes cluster node image for region(%s) of provider(%s)", regionName, providerName)
 }
 
+// GetK8sRootDisk returns the rootDisk entry of k8sclusterinfo.yaml for provider and region:
+// the entry listing the region, otherwise the common entry. ok is false when there is none.
+func GetK8sRootDisk(providerName string, regionName string) (model.K8sClusterRootDiskDetail, bool) {
+	k8sClusterDetail := getK8sClusterDetail(strings.ToLower(providerName))
+	if k8sClusterDetail == nil {
+		return model.K8sClusterRootDiskDetail{}, false
+	}
+	for _, want := range []string{regionName, model.StrCommon} {
+		for _, rootDisk := range k8sClusterDetail.RootDisk {
+			for _, region := range rootDisk.Region {
+				if strings.EqualFold(region, want) {
+					return rootDisk, true
+				}
+			}
+		}
+	}
+	return model.K8sClusterRootDiskDetail{}, false
+}
+
+// ApplyK8sRootDiskDefaults fills an unset node group root disk from k8sclusterinfo.yaml when the
+// CSP declares a specific disk type there (e.g., Alibaba cloud_essd). Such CSPs reject an empty
+// disk type and size, while the others pick their own default from an empty value.
+// A requested type or size is kept as is.
+func ApplyK8sRootDiskDefaults(providerName, regionName, diskType string, diskSize int) (string, int) {
+	if diskType != "" && !strings.EqualFold(diskType, "default") {
+		return diskType, diskSize
+	}
+	rootDisk, ok := GetK8sRootDisk(providerName, regionName)
+	if !ok || len(rootDisk.Type) == 0 || rootDisk.Type[0].Id == "" || strings.EqualFold(rootDisk.Type[0].Id, "default") {
+		return diskType, diskSize
+	}
+	if diskSize <= 0 {
+		diskSize = int(rootDisk.Size.Min)
+	}
+	return rootDisk.Type[0].Id, diskSize
+}
+
 // GetK8sNodeGroupsOnK8sCreation is func to get whether nodegroups are required during the k8scluster creation
 func GetK8sNodeGroupsOnK8sCreation(providerName string) (bool, error) {
 	//

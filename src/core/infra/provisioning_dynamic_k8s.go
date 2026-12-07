@@ -463,8 +463,8 @@ func getK8sClusterReqFromDynamicReq(ctx context.Context, nsId string, dReq *mode
 	if k8sngReq.Name == "" {
 		k8sngReq.Name = common.GenK8sNodeGroupName(connection.ProviderName)
 	}
-	k8sngReq.RootDiskType = dReq.RootDiskType
-	k8sngReq.RootDiskSize = dReq.RootDiskSize
+	k8sngReq.RootDiskType, k8sngReq.RootDiskSize = common.ApplyK8sRootDiskDefaults(
+		specInfo.ProviderName, specInfo.RegionName, dReq.RootDiskType, dReq.RootDiskSize)
 	offNodeSize, err := common.GetK8sAutoScalingOffNodeSize(connection.ProviderName)
 	if err != nil {
 		log.Warn().Err(err).Msgf("Failed to get AutoScalingOffNodeSize for provider(%s); assuming no floor", connection.ProviderName)
@@ -641,8 +641,8 @@ func getK8sNodeGroupReqFromDynamicReq(ctx context.Context, nsId string, k8sClust
 	if k8sNgReq.Name == "" {
 		k8sNgReq.Name = common.GenK8sNodeGroupName(specInfo.ProviderName)
 	}
-	k8sNgReq.RootDiskType = dReq.RootDiskType
-	k8sNgReq.RootDiskSize = dReq.RootDiskSize
+	k8sNgReq.RootDiskType, k8sNgReq.RootDiskSize = common.ApplyK8sRootDiskDefaults(
+		specInfo.ProviderName, specInfo.RegionName, dReq.RootDiskType, dReq.RootDiskSize)
 	// specInfo.ConnectionName is verified above to match the cluster's ConnectionName,
 	// so its ProviderName is the cluster's provider.
 	offNodeSize, err := common.GetK8sAutoScalingOffNodeSize(specInfo.ProviderName)
