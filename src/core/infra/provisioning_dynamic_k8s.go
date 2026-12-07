@@ -120,7 +120,8 @@ func getK8sRecommendVersion(providerName, regionName, reqVersion string) (string
 				availVersion := common.FilterDigitsAndDots(verDetail.Id)
 				filteredReqVersion := common.FilterDigitsAndDots(reqVersion)
 				if strings.HasPrefix(availVersion, filteredReqVersion) {
-					recVersion = availVersion
+					// Use the CSP's version id as is (e.g., "1.35.10-aliyun.1"), not its digits-and-dots form
+					recVersion = verDetail.Id
 					break
 				}
 			}
