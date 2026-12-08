@@ -495,6 +495,10 @@ func CreateK8sCluster(ctx context.Context, nsId string, req *model.K8sClusterReq
 			log.Err(createErr).Msgf("Invalid spec for K8sNodeGroup(%s)", v.Name)
 			return emptyObj, createErr
 		}
+		if createErr = validateK8sRootDiskType(connConfig.ProviderName, connConfig.RegionDetail.RegionName, v.RootDiskType); createErr != nil {
+			log.Err(createErr).Msgf("Invalid root disk for K8sNodeGroup(%s)", v.Name)
+			return emptyObj, createErr
+		}
 
 		var spKpName string
 		spKpName, createErr = GetCspResourceName(nsId, model.StrSSHKey, v.SshKeyId)
@@ -785,6 +789,10 @@ func AddK8sNodeGroup(ctx context.Context, nsId string, k8sClusterId string, u *m
 	}
 	if err = common.ValidateK8sNodeSpecName(connConfig.ProviderName, spSpecName); err != nil {
 		log.Err(err).Msgf("Invalid spec for K8sNodeGroup(%s)", u.Name)
+		return emptyObj, err
+	}
+	if err = validateK8sRootDiskType(connConfig.ProviderName, connConfig.RegionDetail.RegionName, u.RootDiskType); err != nil {
+		log.Err(err).Msgf("Invalid root disk for K8sNodeGroup(%s)", u.Name)
 		return emptyObj, err
 	}
 
@@ -1901,6 +1909,22 @@ func validateAtUpgradeK8sCluster(connectionName string, tbUpgradeK8sClusterReq *
 	}
 
 	return nil
+}
+
+// validateK8sRootDiskType rejects an empty root disk type for a provider whose node groups need
+// one (k8sclusterinfo.yaml lists a specific disk type, e.g., Alibaba cloud_essd). The CSP rejects
+// such a request anyway; this gives a clear error before calling CB-Spider. The dynamic
+// K8sCluster APIs fill the type from k8sclusterinfo.yaml.
+func validateK8sRootDiskType(providerName, regionName, diskType string) error {
+	if diskType != "" && !strings.EqualFold(diskType, "default") {
+		return nil
+	}
+	rootDisk, ok := common.GetK8sRootDisk(providerName, regionName)
+	if !ok || len(rootDisk.Type) == 0 || rootDisk.Type[0].Id == "" || strings.EqualFold(rootDisk.Type[0].Id, "default") {
+		return nil
+	}
+	return fmt.Errorf("provider(%s) requires a root disk type for K8s node groups: set rootDiskType (e.g., %q) and rootDiskSize (e.g., %d)",
+		providerName, rootDisk.Type[0].Id, rootDisk.Size.Min)
 }
 
 func validateK8sVersion(providerName, regionName, version string) error {

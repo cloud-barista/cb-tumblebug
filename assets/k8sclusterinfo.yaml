@@ -137,8 +137,9 @@ k8scluster:
         type:
           - name: cloud_essd
             id: cloud_essd
+        # Filled in dynamic requests without a root disk (ACK rejects an empty one); 40 GB verified 2026-12-06
         size:
-          min: 10
+          min: 40
           max: 40
   nhn:
     # CSP constraint: the NKS nodegroup API rejects max_node_count 0 (verified 2026-09-10,
