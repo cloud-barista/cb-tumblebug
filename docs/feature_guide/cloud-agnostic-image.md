@@ -8,7 +8,9 @@ Comprehensive guide for automated CSP-agnostic custom image creation using CB-Tu
 2. [Key Features](#key-features)
 3. [Workflow Architecture](#workflow-architecture)
 4. [API Reference](#api-reference)
-5. [Usage Scenarios](#usage-scenarios)
+5. [Custom Image Management](#custom-image-management)
+6. [Usage Scenarios](#usage-scenarios)
+7. [Integration Test Results (10 CSPs)](#integration-test-results-10-csps)
 
 ---
 
@@ -37,6 +39,7 @@ Comprehensive guide for automated CSP-agnostic custom image creation using CB-Tu
 ✅ **Smart Cleanup**: Automatically terminates temporary Nodes only after images are confirmed "Available".
 ✅ **Error Handling**: Uses "Refine" policy to handle partial provisioning failures gracefully.
 ✅ **Status Tracking**: Monitors image creation progress and ensures availability before cleanup.
+✅ **Verified on 10 CSPs**: Image creation in a single request was confirmed on Alibaba, AWS, Azure, GCP, IBM, KT, NCP, NHN, OpenStack, and Tencent ([Integration Test Results](#integration-test-results-10-csps)).
 
 ---
 
@@ -48,9 +51,10 @@ The system executes a strictly ordered sequence of operations:
 
 1. **Provisioning**: Creates a temporary Infra (Multi-Cloud Infrastructure) based on your specifications.
 2. **Configuration**: Runs the post-deployment script (e.g., `apt install nginx`) to set up the software environment.
-3. **Snapshotting**: Triggers CSP-native snapshot mechanisms for each running Node.
-4. **Verification**: Actively polls image status until it transitions to `Available`.
-5. **Cleanup**: Terminates the temporary Infra to prevent unnecessary costs (optional but recommended).
+3. **Disk Sync**: When a post-deployment script was run, executes `sync` right before the snapshot so that files not yet written to disk are not missing from the image.
+4. **Snapshotting**: Triggers CSP-native snapshot mechanisms for each running Node.
+5. **Verification**: Actively polls image status until it transitions to `Available`.
+6. **Cleanup**: Terminates the temporary Infra to prevent unnecessary costs (optional but recommended).
 
 ### 2. Parallel Snapshot Creation
 
@@ -63,6 +67,8 @@ The system executes a strictly ordered sequence of operations:
 - **Wait-for-Available**: The system does not delete the source Node until the created image is fully registered and available.
 - **Partial Failure Handling**: If some Nodes fail to provision, the system proceeds with snapshotting the successful ones.
 - **Cleanup Protection**: If snapshot creation fails completely, cleanup can still be enforced to avoid zombie resources.
+- **Bootstrap Gate**: If the post-deployment script does not complete cleanly, no snapshot is taken by default (`policyOnPostScriptFailure`).
+- **Fail-closed Deletion**: When a custom image is deleted, its metadata is kept until the deletion is confirmed on the CSP, and an image whose deletion is not finished cannot be used to create new Nodes.
 
 ---
 
@@ -91,10 +97,12 @@ sequenceDiagram
         
         API->>Infra: GetInfraStatus
         Infra-->>API: Running Count
+        Note over API,Infra: Check post-deployment script result (abort / proceed)
     end
     
     rect rgb(255, 245, 230)
         Note over API,Snap: Phase 2: Snapshotting
+        API->>Infra: sync (flush disks before snapshot)
         API->>Snap: CreateInfraSnapshot
         
         par Parallel per NodeGroup
@@ -162,6 +170,8 @@ flowchart TD
     style SelectOne stroke:#d32f2f,stroke-width:2px
 ```
 
+The diagram shows three CSPs as an example. A semaphore is created for each provider in the request (3 concurrent snapshots per provider), and one request can hold NodeGroups of several CSPs.
+
 ### 3. Verification and Cleanup Logic
 
 The system ensures images are usable before destroying the source infrastructure.
@@ -177,7 +187,7 @@ stateDiagram-v2
         CheckStatus --> AllAvailable: Yes
         CheckStatus --> AnyPending: No
         
-        AnyPending --> CheckTimeout: > 10 mins?
+        AnyPending --> CheckTimeout: > 30 mins?
         CheckTimeout --> SleepLoop: No
         SleepLoop --> CheckStatus: Sleep 10s
         
@@ -198,6 +208,8 @@ stateDiagram-v2
     Result --> [*]
 ```
 
+The wait is capped at 30 minutes. CB-Spider reports an image as either `Available` or `Unavailable`, so Tumblebug tracks an image that is still being created as `Creating`. Images in a state that no longer changes (`Available`, `Failed`, `Deprecated`) are not looked up on the CSP again; images in any other state are refreshed from the CSP on every read.
+
 ### State Transitions
 
 | Stage | Description | Typical Duration |
@@ -206,6 +218,8 @@ stateDiagram-v2
 | **Snapshotting** | Triggering CSP snapshot APIs | 1 - 5 mins |
 | **Waiting** | Waiting for cloud provider to finalize image | 5 - 20 mins |
 | **Cleanup** | Terminating resources | 1 - 3 mins |
+
+For measured values per CSP, see [Integration Test Results](#integration-test-results-10-csps).
 
 ### 4. Lifecycle: Build Once, Deploy Many
 
@@ -247,6 +261,10 @@ Simply use the `imageId` returned from the build process in your standard Infra 
   ]
 }
 ```
+
+**Notes on deploying from a custom image:**
+- `rootDiskType` and `rootDiskSize` also apply to a NodeGroup that uses a custom image.
+- An image whose deletion was requested but is not yet confirmed on the CSP cannot be used; creating a Node from it ends with an error.
 
 ---
 
@@ -346,6 +364,20 @@ semantics (targeting, timeouts, status values).
 
 ---
 
+## Custom Image Management
+
+Images built by this workflow and images that already existed on a CSP are managed as the same `customImage` resource.
+
+| Operation | Endpoint | Description |
+|-----------|----------|-------------|
+| Get | `GET /ns/{nsId}/resources/customImage`, `GET /ns/{nsId}/resources/customImage/{customImageId}` | Check status, OS, and CSP image ID |
+| Register an existing image (single) | `POST /ns/{nsId}/resources/customImage?option=register` | Register an image that already exists on the CSP by its `cspResourceId` |
+| Register existing images (bulk) | `POST /registerCspResources?option=customImage` | Find and register untracked images on a connection |
+| Deregister | `DELETE /ns/{nsId}/deregisterResource/customImage/{customImageId}` | Keep the image on the CSP and remove only the Tumblebug and CB-Spider records |
+| Delete | `DELETE /ns/{nsId}/resources/customImage/{customImageId}` | Delete the image on the CSP as well. The record is kept until the deletion is confirmed on the CSP |
+
+---
+
 ## Usage Scenarios
 
 ### 1. Golden Image Pipeline
@@ -361,14 +393,46 @@ Pre-install complex application stacks to reduce boot time for scaling groups.
 - **Output**: Application-ready image that starts serving traffic immediately upon boot
 
 ### 3. Cross-Cloud Replication
-(Requires running the workflow for each CSP)
-- Define one `BuildAgnosticImage` request structure.
-- Change only the `specId` and `imageId` for the target cloud (AWS, Azure, GCP).
-- Execute to get functionally identical images across different clouds.
+(One request can hold NodeGroups of several CSPs)
+- Define one NodeGroup per target CSP in a single `BuildAgnosticImage` request.
+- Set only the `specId` and `imageId` that fit each target cloud.
+- Execute once to get functionally identical images across different clouds (each image is named `<name>-<NodeGroup>`).
+
+---
+
+## Integration Test Results (10 CSPs)
+
+On 2026-10-13 the whole flow, from image creation to redeployment, was tested on 10 CSPs (Alibaba, AWS, Azure, GCP, IBM, KT, NCP, NHN, OpenStack, Tencent). For the procedure and detailed results, see the [Cloud-agnostic image integration test report](../testing/en/03-cloud-agnostic-image.md).
+
+| Item | Result |
+|------|--------|
+| Image creation (one `buildAgnosticImage` call, 1 node per CSP, nginx installed) | 10/10, 1,359 s |
+| Infra re-creation from the created images | 9/10 (KT: boot volume creation error on the CSP side) |
+| External HTTP access to the re-created nodes | 9/9 |
+| Images and Infra left after cleanup | 0 |
+
+**Time per CSP (seconds):**
+
+| CSP | Image Available (from the build request) | Re-creation (request → Running) |
+|-----|------|------|
+| Alibaba | 445 | 40 |
+| AWS | 643 | 48 |
+| Azure | 435 | 80 |
+| GCP | 493 | 68 |
+| IBM | 435 | 67 |
+| NHN | 540 | 185 |
+| OpenStack | 388 | 85 |
+| Tencent | 420 | 56 |
+| NCP | 403 | 124 |
+| KT | 1,277 | Failed (711 in another run on the same day) |
+
+Snapshots were requested about 388 seconds after the build request (right after source node creation and bootstrap), so "Image Available − 388" is the snapshot time of each CSP.
 
 ---
 
 ## Testing based on GUI
+
+The screens below are an example run on AWS, Azure, and GCP (2025-11).
 
 ### request
 <img width="1169" height="762" alt="image" src="https://github.com/user-attachments/assets/e42694a2-950f-4b8d-bc0d-168f7a4bfe21" />

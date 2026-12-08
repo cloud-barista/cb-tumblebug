@@ -68,6 +68,24 @@ spec:
         namespaces:
           from: Same
     {{- end }}
+{{- if .Capabilities.APIVersions.Has "gateway.envoyproxy.io/v1alpha1/ClientTrafficPolicy" }}
+---
+# IDs in API paths can hold an encoded "/" (a GCP image ID is a URL); Envoy's default unescapes it
+# and redirects, so the API receives a different ID — pass it through as sent
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: cb-tumblebug-gateway-policy
+  labels:
+    {{- include "cb.labels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: cb-tumblebug-gateway
+  path:
+    escapedSlashesAction: KeepUnchanged
+{{- end }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
