@@ -8,7 +8,9 @@ CB-Tumblebug를 활용한 CSP 비종속적 자동화 커스텀 이미지 생성 
 2. [주요 기능](#주요-기능)
 3. [워크플로우 아키텍처](#워크플로우-아키텍처)
 4. [API 레퍼런스](#api-레퍼런스)
-5. [사용 시나리오](#사용-시나리오)
+5. [커스텀 이미지 관리](#커스텀-이미지-관리)
+6. [사용 시나리오](#사용-시나리오)
+7. [통합 시험 결과 (CSP 10종)](#통합-시험-결과-csp-10종)
 
 ---
 
@@ -37,6 +39,7 @@ CB-Tumblebug를 활용한 CSP 비종속적 자동화 커스텀 이미지 생성 
 ✅ **스마트 정리(Smart Cleanup)**: 이미지가 "Available(사용 가능)" 상태로 확인된 후에만 임시 Node를 자동으로 종료합니다.
 ✅ **오류 처리(Error Handling)**: "Refine" 정책을 사용하여 일부 프로비저닝 실패 상황을 유연하게 처리합니다.
 ✅ **상태 추적(Status Tracking)**: 이미지 생성 진행 상황을 모니터링하고 정리 전에 가용성을 보장합니다.
+✅ **CSP 10종 검증(Verified on 10 CSPs)**: Alibaba, AWS, Azure, GCP, IBM, KT, NCP, NHN, OpenStack, Tencent에서 단일 요청으로 이미지를 생성하는 것을 확인했습니다([통합 시험 결과](#통합-시험-결과-csp-10종)).
 
 ---
 
@@ -48,9 +51,10 @@ CB-Tumblebug를 활용한 CSP 비종속적 자동화 커스텀 이미지 생성 
 
 1. **프로비저닝(Provisioning)**: 사용자의 명세에 따라 임시 Infra(멀티클라우드 인프라)를 생성합니다.
 2. **구성(Configuration)**: 배포 후 스크립트(예: `apt install nginx`)를 실행하여 소프트웨어 환경을 설정합니다.
-3. **스냅샷 생성(Snapshotting)**: 실행 중인 각 Node에 대해 CSP 네이티브 스냅샷 메커니즘을 트리거합니다.
-4. **검증(Verification)**: 이미지 상태가 `Available`로 전환될 때까지 상태를 능동적으로 폴링합니다.
-5. **정리(Cleanup)**: 불필요한 비용 발생을 방지하기 위해 임시 Infra를 종료합니다(선택 사항이지만 권장됨).
+3. **디스크 동기화(Sync)**: 배포 후 스크립트를 실행한 경우 스냅샷 직전에 `sync`를 실행하여, 아직 디스크에 쓰이지 않은 파일이 이미지에서 빠지지 않게 합니다.
+4. **스냅샷 생성(Snapshotting)**: 실행 중인 각 Node에 대해 CSP 네이티브 스냅샷 메커니즘을 트리거합니다.
+5. **검증(Verification)**: 이미지 상태가 `Available`로 전환될 때까지 상태를 능동적으로 폴링합니다.
+6. **정리(Cleanup)**: 불필요한 비용 발생을 방지하기 위해 임시 Infra를 종료합니다(선택 사항이지만 권장됨).
 
 ### 2. 병렬 스냅샷 생성
 
@@ -63,6 +67,8 @@ CB-Tumblebug를 활용한 CSP 비종속적 자동화 커스텀 이미지 생성 
 - **가용 상태 대기(Wait-for-Available)**: 생성된 이미지가 완전히 등록되어 사용 가능한 상태가 될 때까지 소스 Node를 삭제하지 않습니다.
 - **부분 실패 처리(Partial Failure Handling)**: 일부 Node의 프로비저닝이 실패하더라도, 성공한 Node들에 대해서는 스냅샷 생성을 계속 진행합니다.
 - **정리 보호(Cleanup Protection)**: 스냅샷 생성이 완전히 실패하더라도 좀비 리소스가 남지 않도록 정리 작업을 강제할 수 있습니다.
+- **부트스트랩 확인(Bootstrap Gate)**: 배포 후 스크립트가 정상적으로 끝나지 않으면 기본적으로 스냅샷을 만들지 않습니다(`policyOnPostScriptFailure`).
+- **삭제 보호(Fail-closed Deletion)**: 커스텀 이미지를 삭제할 때 CSP 측 삭제가 확인되기 전까지 메타데이터를 보존하며, 삭제가 끝나지 않은 이미지는 새 Node 생성에 사용할 수 없습니다.
 
 ---
 
@@ -91,10 +97,12 @@ sequenceDiagram
         
         API->>Infra: GetInfraStatus
         Infra-->>API: 실행 중인 Node 수
+        Note over API,Infra: 배포 후 스크립트 결과 확인 (abort / proceed)
     end
     
     rect rgb(255, 245, 230)
         Note over API,Snap: 2단계: 스냅샷 생성 (Snapshotting)
+        API->>Infra: sync (스냅샷 전 디스크 동기화)
         API->>Snap: CreateInfraSnapshot
         
         par NodeGroup별 병렬 처리
@@ -162,6 +170,8 @@ flowchart TD
     style SelectOne stroke:#d32f2f,stroke-width:2px
 ```
 
+위 다이어그램은 3개 CSP를 예로 든 것입니다. 세마포어는 요청에 포함된 제공자마다 만들어지며(제공자당 동시 스냅샷 3건), 하나의 요청에 여러 CSP의 NodeGroup을 함께 넣을 수 있습니다.
+
 ### 3. 검증 및 정리 로직
 
 시스템은 소스 인프라를 삭제하기 전에 이미지가 실제로 사용 가능한 상태인지 확인합니다.
@@ -177,7 +187,7 @@ stateDiagram-v2
         CheckStatus --> AllAvailable: 예 (모두 사용 가능)
         CheckStatus --> AnyPending: 아니오 (대기 중 존재)
         
-        AnyPending --> CheckTimeout: 10분 초과 여부?
+        AnyPending --> CheckTimeout: 30분 초과 여부?
         CheckTimeout --> SleepLoop: 아니오
         SleepLoop --> CheckStatus: 10초 대기
         
@@ -198,6 +208,8 @@ stateDiagram-v2
     Result --> [*]
 ```
 
+대기 상한은 30분입니다. CB-Spider는 이미지 상태를 `Available`과 `Unavailable` 두 가지로만 돌려주므로, Tumblebug이 생성 중인 이미지를 `Creating`으로 구분하여 관리합니다. `Available`, `Failed`, `Deprecated`처럼 더 변하지 않는 상태의 이미지는 CSP를 다시 조회하지 않고, 그 외 상태의 이미지는 조회할 때마다 CSP 상태를 다시 읽어 갱신합니다.
+
 ### 상태 전환 및 소요 시간
 
 | 단계 | 설명 | 일반적인 소요 시간 |
@@ -206,6 +218,8 @@ stateDiagram-v2
 | **Snapshotting (스냅샷 생성)** | CSP 스냅샷 API 트리거 | 1 - 5분 |
 | **Waiting (대기)** | 클라우드 제공자가 이미지를 최종 완료할 때까지 대기 | 5 - 20분 |
 | **Cleanup (정리)** | 리소스 종료 및 정리 | 1 - 3분 |
+
+CSP별 실측 값은 [통합 시험 결과](#통합-시험-결과-csp-10종)를 참조하십시오.
 
 ### 4. 수명 주기: 한 번 빌드하여 여러 곳에 배포 (Build Once, Deploy Many)
 
@@ -247,6 +261,10 @@ flowchart TD
   ]
 }
 ```
+
+**커스텀 이미지 기반 배포 시 참고:**
+- 커스텀 이미지를 사용하는 NodeGroup에도 `rootDiskType`, `rootDiskSize`가 적용됩니다.
+- 삭제를 요청했으나 CSP 측 삭제가 아직 확인되지 않은 이미지는 사용할 수 없으며, 해당 Node 생성은 오류로 끝납니다.
 
 ---
 
@@ -338,6 +356,20 @@ flowchart TD
 
 ---
 
+## 커스텀 이미지 관리
+
+빌드로 만든 이미지와 CSP에 이미 있던 이미지를 같은 `customImage` 리소스로 관리합니다.
+
+| 작업 | 엔드포인트 | 설명 |
+|------|-----------|------|
+| 조회 | `GET /ns/{nsId}/resources/customImage`, `GET /ns/{nsId}/resources/customImage/{customImageId}` | 상태, OS, CSP 이미지 ID 확인 |
+| 기존 이미지 등록 (단건) | `POST /ns/{nsId}/resources/customImage?option=register` | CSP에 이미 있는 이미지를 `cspResourceId`로 등록 |
+| 기존 이미지 등록 (일괄) | `POST /registerCspResources?option=customImage` | 연결(Connection)에 있는 미등록 이미지를 찾아 등록 |
+| 등록 해제 | `DELETE /ns/{nsId}/deregisterResource/customImage/{customImageId}` | CSP의 이미지는 그대로 두고 Tumblebug과 CB-Spider의 기록만 제거 |
+| 삭제 | `DELETE /ns/{nsId}/resources/customImage/{customImageId}` | CSP의 이미지까지 삭제. CSP 측 삭제가 확인될 때까지 기록을 보존 |
+
+---
+
 ## 사용 시나리오
 
 ### 1. 골든 이미지 파이프라인 (Golden Image Pipeline)
@@ -353,14 +385,46 @@ flowchart TD
 - **출력**: 부팅 즉시 트래픽을 처리할 수 있는 애플리케이션 준비 완료 이미지
 
 ### 3. 크로스 클라우드 복제 (Cross-Cloud Replication)
-(각 CSP별로 워크플로우 실행 필요)
-- 하나의 `BuildAgnosticImage` 요청 구조를 정의합니다.
-- 대상 클라우드(AWS, Azure, GCP)에 맞게 `specId`와 `imageId`만 변경합니다.
-- 이를 실행하여 서로 다른 클라우드 전반에 걸쳐 기능적으로 동일한 이미지를 확보합니다.
+(하나의 요청에 여러 CSP의 NodeGroup을 함께 넣을 수 있음)
+- 하나의 `BuildAgnosticImage` 요청에 대상 CSP마다 NodeGroup을 하나씩 정의합니다.
+- NodeGroup마다 대상 클라우드에 맞는 `specId`와 `imageId`만 지정합니다.
+- 한 번의 실행으로 서로 다른 클라우드 전반에 걸쳐 기능적으로 동일한 이미지를 확보합니다(이미지 이름은 `<이름>-<NodeGroup>`).
+
+---
+
+## 통합 시험 결과 (CSP 10종)
+
+2026-10-13에 CSP 10종(Alibaba, AWS, Azure, GCP, IBM, KT, NCP, NHN, OpenStack, Tencent)을 대상으로 이미지 생성부터 재배포까지 전 과정을 시험했습니다. 절차와 상세 결과는 [Cloud-agnostic 이미지 생성, 관리 통합 시험 리포트](../../testing/ko/03-cloud-agnostic-image.md)를 참조하십시오.
+
+| 항목 | 결과 |
+|------|------|
+| 이미지 생성 (`buildAgnosticImage` 1회, CSP당 1노드, nginx 설치) | 10/10, 1,359초 |
+| 생성한 이미지로 인프라 재생성 | 9/10 (KT는 CSP 측 부트 볼륨 생성 오류) |
+| 재생성 노드의 외부 HTTP 접속 | 9/9 |
+| 정리 후 잔존 이미지, Infra | 0 |
+
+**CSP별 소요 시간 (초):**
+
+| CSP | 이미지 Available (빌드 요청 기준) | 재생성 (요청 → Running) |
+|-----|------|------|
+| Alibaba | 445 | 40 |
+| AWS | 643 | 48 |
+| Azure | 435 | 80 |
+| GCP | 493 | 68 |
+| IBM | 435 | 67 |
+| NHN | 540 | 185 |
+| OpenStack | 388 | 85 |
+| Tencent | 420 | 56 |
+| NCP | 403 | 124 |
+| KT | 1,277 | 실패 (같은 날 다른 실행에서는 711) |
+
+스냅샷은 빌드 요청 후 약 388초 시점(소스 노드 생성과 부트스트랩 완료 직후)에 요청되었으므로, "이미지 Available − 388"이 CSP별 스냅샷 소요 시간입니다.
 
 ---
 
 ## GUI 기반 테스트
+
+아래 화면은 AWS, Azure, GCP를 대상으로 한 실행 예시입니다(2025-11).
 
 ### 요청 (request)
 <img width="1169" height="762" alt="image" src="https://github.com/user-attachments/assets/e42694a2-950f-4b8d-bc0d-168f7a4bfe21" />
