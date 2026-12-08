@@ -71,7 +71,7 @@ func fetchNodeDetailsWithRetry(node model.NodeInfo) ([]model.KeyValue, error) {
 	const interval = 3 * time.Second
 
 	client := clientManager.NewHttpClient()
-	url := fmt.Sprintf("%s/node/%s", model.SpiderRestUrl, node.CspResourceName)
+	url := fmt.Sprintf("%s/vm/%s", model.SpiderRestUrl, node.CspResourceName)
 	requestBodyConnection := model.SpiderConnectionName{ConnectionName: node.ConnectionName}
 
 	var err error
@@ -280,18 +280,12 @@ func AttachDetachDataDisk(nsId string, infraId string, nodeId string, command st
 }
 
 func GetAvailableDataDisks(nsId string, infraId string, nodeId string, option string) (any, error) {
-	nodeKey := common.GenInfraKey(nsId, infraId, nodeId)
-
-	// Check existence of the key. If no key, no update.
-	keyValue, exists, err := kvstore.GetKv(nodeKey)
-	if !exists || err != nil {
-		err := fmt.Errorf("Failed to find 'ns/infra/node': %s/%s/%s \n", nsId, infraId, nodeId)
+	node, err := GetNodeObject(nsId, infraId, nodeId)
+	if err != nil {
+		err := fmt.Errorf("Failed to find 'ns/infra/node': %s/%s/%s: %w", nsId, infraId, nodeId, err)
 		log.Error().Err(err).Msg("")
 		return nil, err
 	}
-
-	node := model.NodeInfo{}
-	json.Unmarshal([]byte(keyValue.Value), &node)
 
 	tbDataDisksInterface, err := resource.ListResource(nsId, model.StrDataDisk, "", "")
 	if err != nil {
