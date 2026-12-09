@@ -637,6 +637,7 @@ func RunServer() {
 	e.POST("/tumblebug/k8sClusterDynamicCheckRequest", rest_resource.RestPostK8sClusterDynamicCheckRequest)
 	g.POST("/:nsId/k8sClusterDynamic", rest_resource.RestPostK8sClusterDynamic)
 	g.POST("/:nsId/k8sMultiClusterDynamic", rest_resource.RestPostK8sMultiClusterDynamic)
+	g.POST("/:nsId/k8sClusterRecommendNodeCount", rest_resource.RestRecommendK8sNodeCount)
 	g.POST("/:nsId/k8sCluster/:k8sClusterId/k8sNodeGroupDynamic", rest_resource.RestPostK8sNodeGroupDynamic)
 
 	// Template-based K8s multi-cluster provisioning
