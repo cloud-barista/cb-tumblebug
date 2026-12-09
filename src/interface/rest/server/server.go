@@ -654,6 +654,10 @@ func RunServer() {
 	g.DELETE("/:nsId/template/k8sCluster", rest_resource.RestDeleteAllK8sClusterDynamicTemplate)
 	g.GET("/:nsId/control/k8sCluster/:k8sClusterId", rest_resource.RestGetControlK8sCluster)
 
+	// K8s node autoscaler settings (CSP side via CB-Spider)
+	g.GET("/:nsId/k8sCluster/:k8sClusterId/autoscaler", rest_resource.RestGetK8sClusterAutoscaler)
+	g.PUT("/:nsId/k8sCluster/:k8sClusterId/autoscaler", rest_resource.RestPutK8sClusterAutoscaler)
+
 	// K8s storage (abstract storage types; CSP side via CB-Spider only, cluster-internal objects as manifests)
 	g.GET("/:nsId/k8sCluster/:k8sClusterId/storageDriver", rest_resource.RestGetAllK8sClusterStorageDriver)
 	g.PUT("/:nsId/k8sCluster/:k8sClusterId/storageDriver", rest_resource.RestPutK8sClusterStorageDriver)
