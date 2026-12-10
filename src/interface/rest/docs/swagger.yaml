@@ -9512,6 +9512,142 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/model.SimpleMsg'
+  /ns/{nsId}/k8sCluster/{k8sClusterId}/autoscaler:
+    get:
+      tags:
+      - "[Kubernetes] Cluster Management"
+      summary: Get the node autoscaler settings of a K8sCluster
+      description: |-
+        Get what scales the nodes of a K8sCluster (mechanism: BuiltIn, Addon or None), where its settings apply (scope: Cluster or NodeGroup),
+        its scale-down settings, and per setting what the CSP allows (support: ReadWrite, ReadOnly, WriteOnly or NotSupported).
+        422 when the CSP driver of CB-Spider does not offer this function.
+      operationId: GetK8sClusterAutoscaler
+      parameters:
+      - name: nsId
+        in: path
+        description: Namespace ID
+        required: true
+        schema:
+          type: string
+          default: default
+      - name: k8sClusterId
+        in: path
+        description: K8sCluster ID
+        required: true
+        schema:
+          type: string
+          default: k8scluster01
+      - name: x-request-id
+        in: header
+        description: Custom request ID for tracking
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.K8sClusterAutoscalerInfo'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+    put:
+      tags:
+      - "[Kubernetes] Cluster Management"
+      summary: Change the node autoscaler settings of a K8sCluster
+      description: |-
+        Change the given scale-down settings of a K8sCluster's node autoscaler and leave the others as they are.
+        Settings that GET reports as ReadOnly or NotSupported are rejected (422) before anything is changed.
+        With scope NodeGroup (e.g., NHN), the change is applied to every node group whose autoscaler is enabled.
+        On Azure the change is a cluster update and takes a few minutes.
+      operationId: PutK8sClusterAutoscaler
+      parameters:
+      - name: nsId
+        in: path
+        description: Namespace ID
+        required: true
+        schema:
+          type: string
+          default: default
+      - name: k8sClusterId
+        in: path
+        description: K8sCluster ID
+        required: true
+        schema:
+          type: string
+          default: k8scluster01
+      - name: x-request-id
+        in: header
+        description: Custom request ID for tracking
+        schema:
+          type: string
+      requestBody:
+        description: Settings to change (at least one)
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/model.K8sClusterAutoscalerSettings'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.K8sClusterAutoscalerInfo'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+      x-codegen-request-body-name: autoscalerReq
   /ns/{nsId}/k8sCluster/{k8sClusterId}/extractTemplate:
     post:
       tags:
@@ -10619,6 +10755,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/model.SimpleMsg'
       x-codegen-request-body-name: k8sClusterDyanmicReq
+  /ns/{nsId}/k8sClusterRecommendNodeCount:
+    post:
+      tags:
+      - "[Kubernetes] Cluster Management"
+      summary: Recommend the node count of K8sClusters for a workload demand
+      description: |-
+        Compute how many nodes each K8sCluster needs so that a workload demand fits, at the least node cost.
+        The capacity of a node is what pods can request on it. CB-Tumblebug does not connect to the clusters, so the caller
+        gives it in nodeCapacity: for each cluster, every node of its node group as `kubectl describe node` shows it
+        (Allocatable cpu/memory, and the cpu/memory Requests under "Allocated resources"), read before the workload is deployed.
+        The smallest node requests are taken as the system pods on every node (DaemonSet, static pods) and the rest as
+        those that run once per cluster (e.g., CoreDNS); with one node given, all of them are counted on every node (a warning tells so).
+        The price is the spec price. A cluster whose node group or spec cannot be found is left out with a reason.
+        Only one node group per cluster is sized: the one with the most nodes.
+
+        Nothing is stored and no cluster is changed. Apply the recommended sizes with the node group autoscaleSize API
+        (PUT /ns/{nsId}/k8sCluster/{k8sClusterId}/k8sNodeGroup/{k8sNodeGroupName}/autoscaleSize); the replicas are
+        divided at run time by the multi-cluster scheduler (e.g., Karmada dynamicWeight) from the nodes that exist.
+
+        When the CSP runs a node autoscaler for the node group (autoscaler: builtin, from the CB-Spider autoscaler API and the
+        node group setting), the planned node count becomes the minimum and the autoscaler may grow the node group up to
+        maxNodesPerCluster; otherwise (none) the node group is held at the planned count.
+      operationId: RecommendK8sNodeCount
+      parameters:
+      - name: nsId
+        in: path
+        description: Namespace ID
+        required: true
+        schema:
+          type: string
+          default: default
+      - name: x-request-id
+        in: header
+        description: Custom request ID for tracking
+        schema:
+          type: string
+      requestBody:
+        description: Clusters that may take replicas and the demand
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/model.RecommendK8sNodeCountReq'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.RecommendK8sNodeCountResult'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "422":
+          description: No listed K8sCluster can be sized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+      x-codegen-request-body-name: recommendK8sNodeCountReq
   /ns/{nsId}/k8sLeftoverVolume:
     get:
       tags:
@@ -25918,6 +26123,67 @@ components:
           type: integer
         min:
           type: integer
+    model.K8sClusterAutoscalerInfo:
+      type: object
+      properties:
+        k8sClusterId:
+          type: string
+          example: k8scluster01
+        keyValueList:
+          type: array
+          items:
+            $ref: '#/components/schemas/model.KeyValue'
+        mechanism:
+          type: string
+          description: "Mechanism is BuiltIn (run by the CSP), Addon (a CSP add-on\
+            \ in the cluster) or None (the user installs one)"
+          example: BuiltIn
+        scope:
+          type: string
+          description: Scope is Cluster (one setting for all node groups) or NodeGroup
+            (a change is applied to each autoscaling node group)
+          example: Cluster
+        settings:
+          $ref: '#/components/schemas/model.K8sClusterAutoscalerSettings'
+        support:
+          $ref: '#/components/schemas/model.K8sClusterAutoscalerSettingsSupport'
+    model.K8sClusterAutoscalerSettings:
+      type: object
+      properties:
+        scaleDownDelayAfterAddMinutes:
+          type: integer
+          description: ScaleDownDelayAfterAddMinutes is how long scale-down waits
+            after a scale-up (1-1440)
+          example: 10
+        scaleDownEnabled:
+          type: boolean
+          description: ScaleDownEnabled turns node scale-down on or off
+          example: true
+        scaleDownUnneededMinutes:
+          type: integer
+          description: ScaleDownUnneededMinutes is how long a node must be unneeded
+            before it is removed (1-1440)
+          example: 10
+        scaleDownUtilizationThreshold:
+          type: number
+          description: "ScaleDownUtilizationThreshold is the requested-resource share\
+            \ (0-1] below which a node may be removed"
+          example: 0.5
+    model.K8sClusterAutoscalerSettingsSupport:
+      type: object
+      properties:
+        scaleDownDelayAfterAddMinutes:
+          type: string
+          example: ReadWrite
+        scaleDownEnabled:
+          type: string
+          example: ReadWrite
+        scaleDownUnneededMinutes:
+          type: string
+          example: ReadWrite
+        scaleDownUtilizationThreshold:
+          type: string
+          example: ReadWrite
     model.K8sClusterConnectionConfigCandidatesReq:
       required:
       - specId
@@ -26674,6 +26940,67 @@ components:
             $ref: '#/components/schemas/model.K8sClusterStorageStatusResponse'
         summary:
           $ref: '#/components/schemas/model.K8sStorageSummary'
+    model.K8sNodeCapacity:
+      type: object
+      properties:
+        allocatableCpuMilli:
+          type: integer
+          description: AllocatableCpu and AllocatableMem are the node allocatable
+            (the spec minus what the CSP reserves for the system)
+          example: 1930
+        allocatableMemoryMiB:
+          type: integer
+          example: 3304
+        clusterSystemCpuMilli:
+          type: integer
+          description: |-
+            ClusterSystemCpu and ClusterSystemMem are requested once per cluster by the other system pods (e.g., CoreDNS):
+            the Requests of the given nodes beyond NodeSystemCpu and NodeSystemMem on each
+          example: 320
+        clusterSystemMemoryMiB:
+          type: integer
+          example: 604
+        costPerHour:
+          type: number
+          example: 0.0468
+        costPerPodCpuHour:
+          type: number
+          description: CostPerPodCpu is the node price per pod-usable CPU (costPerHour
+            / podCpu cores)
+          example: 0.0267
+        cspSpecName:
+          type: string
+          example: t3a.medium
+        memoryGiB:
+          type: number
+          example: 4.0
+        nodeSystemCpuMilli:
+          type: integer
+          description: |-
+            NodeSystemCpu and NodeSystemMem are requested on every node by DaemonSet and static pods (e.g., kube-proxy, CNI):
+            the smallest Requests of the given nodes
+          example: 180
+        nodeSystemMemoryMiB:
+          type: integer
+          example: 104
+        podCpuMilli:
+          type: integer
+          description: PodCpu and PodMem are what other pods can request on one node
+            (allocatable minus node system pods)
+          example: 1750
+        podMemoryMiB:
+          type: integer
+          example: 3200
+        source:
+          type: string
+          description: Source tells where the numbers come from
+          example: nodeCapacity of 2 nodes (node group has 2)
+        specId:
+          type: string
+          example: aws+ap-northeast-2+t3a.medium
+        vCPU:
+          type: integer
+          example: 2
     model.K8sNodeGroupDynamicReq:
       required:
       - imageId
@@ -26861,6 +27188,31 @@ components:
           description: CspResourceName is name assigned to the CSP resource. This
             name is internally used to handle the resource.
           example: we12fawefadf1221edcf
+    model.K8sNodeResources:
+      type: object
+      properties:
+        allocatable:
+          type: object
+          description: Allocatable is the "Allocatable" of the node (the spec minus
+            what the CSP reserves for the system)
+          allOf:
+          - $ref: '#/components/schemas/model.K8sResourceQuantities'
+        allocatedRequests:
+          type: object
+          description: |-
+            AllocatedRequests is the "Requests" column of "Allocated resources" (what the pods on the node request);
+            a value such as "500m (12%)" is taken as "500m"
+          allOf:
+          - $ref: '#/components/schemas/model.K8sResourceQuantities'
+    model.K8sResourceQuantities:
+      type: object
+      properties:
+        cpu:
+          type: string
+          example: 3920m
+        memory:
+          type: string
+          example: 14837Mi
     model.K8sStorageAction:
       type: object
       properties:
@@ -30094,6 +30446,169 @@ components:
           $ref: '#/components/schemas/model.ImageInfo'
         sourceSpec:
           $ref: '#/components/schemas/model.SpecInfo'
+    model.RecommendK8sNodeCountCluster:
+      type: object
+      properties:
+        autoscaler:
+          type: string
+          description: "Autoscaler is builtin when the CSP scales the node group between\
+            \ min and max by itself, none otherwise"
+          example: builtin
+        autoscalerSource:
+          type: string
+          description: AutoscalerSource tells how Autoscaler was found (the CB-Spider
+            autoscaler mechanism and the node group setting)
+          example: "mechanism BuiltIn, node group autoscaling on"
+        baseNodes:
+          type: integer
+          example: 1
+        costPerHour:
+          type: number
+          example: 0.104
+        currentNodes:
+          type: integer
+          example: 1
+        k8sClusterId:
+          type: string
+          example: k8s-aws
+        maxNodes:
+          type: integer
+          example: 3
+        node:
+          $ref: '#/components/schemas/model.K8sNodeCapacity'
+        nodeGroupName:
+          type: string
+          example: ng1
+        nodes:
+          type: integer
+          example: 2
+        podsPerNode:
+          type: integer
+          description: PodsPerNode replicas fit on one node; BaseNodes is the least
+            node count that runs the cluster system pods
+          example: 7
+        provider:
+          type: string
+          example: aws
+        reason:
+          type: string
+          description: Reason is set when the cluster is left out of the plan
+        recommendedDesiredNodeSize:
+          type: integer
+          example: 2
+        recommendedMaxNodeSize:
+          type: integer
+          example: 3
+        recommendedMinNodeSize:
+          type: integer
+          description: "Recommended node group sizes, for the node group autoscaleSize\
+            \ API"
+          example: 2
+        replicas:
+          type: integer
+          description: "Replicas is the share of the demand the plan expects this\
+            \ cluster to run, Nodes the nodes for it"
+          example: 14
+        replicasAtCurrentNodes:
+          type: integer
+          description: ReplicasAtCurrentNodes is how many replicas fit on the nodes
+            the cluster has now
+          example: 7
+        replicasAtNodes:
+          type: integer
+          description: ReplicasAtNodes is how many replicas fit on Nodes nodes
+          example: 14
+    model.RecommendK8sNodeCountReq:
+      required:
+      - cpuPerReplica
+      - k8sClusterIds
+      - nodeCapacity
+      - replicas
+      type: object
+      properties:
+        clusterMaxNodes:
+          type: object
+          additionalProperties:
+            type: integer
+          description: ClusterMaxNodes overrides MaxNodesPerCluster for some clusters
+            (K8sClusterId -> max nodes)
+        cpuPerReplica:
+          type: string
+          description: CpuPerReplica and MemoryPerReplica are the resource requests
+            of one replica (K8s quantities)
+          example: 250m
+        k8sClusterIds:
+          type: array
+          description: K8sClusterIds are the K8sClusters that may take replicas
+          example:
+          - k8s-aws
+          - k8s-azure
+          - k8s-gcp
+          items:
+            type: string
+        maxNodesPerCluster:
+          type: integer
+          description: MaxNodesPerCluster caps the nodes the plan gives one cluster
+            (default 5)
+          example: 3
+        memoryPerReplica:
+          type: string
+          example: 64Mi
+        minProviders:
+          type: integer
+          description: MinProviders is the least number of CSPs that must take replicas
+            (default 1)
+          example: 1
+        nodeCapacity:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/model.K8sNodeResources'
+          description: |-
+            NodeCapacity gives, for every K8sClusterId, the nodes of the node group to size as `kubectl describe node`
+            shows them. Read them before the workload is deployed and list every node: the smallest Requests is taken as
+            what every node runs (DaemonSet and static pods), the rest as the system pods the cluster runs once (e.g., CoreDNS).
+        replicas:
+          type: integer
+          description: Replicas is the number of replicas to place over the clusters
+          example: 80
+    model.RecommendK8sNodeCountResult:
+      type: object
+      properties:
+        clusters:
+          type: array
+          items:
+            $ref: '#/components/schemas/model.RecommendK8sNodeCountCluster'
+        costPerHour:
+          type: number
+          description: CostPerHour is the hourly price of all planned nodes; CostPerReplicaHour
+            divides it by the placed replicas
+          example: 0.9426
+        costPerReplicaHour:
+          type: number
+          example: 0.01178
+        feasible:
+          type: boolean
+          example: true
+        placedReplicas:
+          type: integer
+          example: 80
+        replicas:
+          type: integer
+          example: 80
+        replicasAtCurrentNodes:
+          type: integer
+          description: ReplicasAtCurrentNodes is how many replicas fit on the nodes
+            the clusters have now (no change needed when >= replicas)
+          example: 60
+        totalNodes:
+          type: integer
+          example: 12
+        warnings:
+          type: array
+          items:
+            type: string
     model.RecommendSpecReq:
       type: object
       properties:
