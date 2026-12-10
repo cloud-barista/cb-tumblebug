@@ -1,0 +1,42 @@
+{
+  "nsId": "system",
+  "resourceType": "infra",
+  "name": "infra-mcmp",
+  "description": "Full-stack M-CMP (mc-admin-cli, 62 containers across 9 subsystems) deployment template on a high-spec VM (16 vCPU, 64 GiB RAM, 200 GB gp3) with sg-mcmp and 3-phase postScript (install -> pull -> run) for one-click deployment. Invoke with postScriptAsync=true recommended (~9 min total bootstrap).",
+  "infraDynamicReq": {
+    "sgTemplateId": "sg-mcmp",
+    "nodeGroups": [
+      {
+        "name": "mcmp",
+        "nodeGroupSize": 1,
+        "specId": "aws+ap-northeast-2+m6i.4xlarge",
+        "imageId": "ami-0fde5763b4c293a0b",
+        "rootDiskType": "gp3",
+        "rootDiskSize": 200,
+        "description": "M-CMP full-stack host (16 vCPU, 64 GiB RAM, 200 GB gp3)"
+      }
+    ],
+    "postScript": {
+      "phases": [
+        {
+          "timeoutMinutes": 15,
+          "command": [
+            "curl -fsSL https://raw.githubusercontent.com/cloud-barista/cb-tumblebug/main/scripts/set-mcmp.sh -o ~/set-mcmp.sh && chmod +x ~/set-mcmp.sh && bash ~/set-mcmp.sh install --domain $$Func(GetPublicIP(target=this))"
+          ]
+        },
+        {
+          "timeoutMinutes": 20,
+          "command": [
+            "bash ~/set-mcmp.sh pull"
+          ]
+        },
+        {
+          "timeoutMinutes": 20,
+          "command": [
+            "bash ~/set-mcmp.sh run || (echo 'Retrying startup waves after initial container warmup...' && sleep 15 && bash ~/set-mcmp.sh run)"
+          ]
+        }
+      ]
+    }
+  }
+}
