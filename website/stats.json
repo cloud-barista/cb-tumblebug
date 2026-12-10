@@ -1,0 +1,487 @@
+{
+  "generatedAt": "2026-12-10T08:59:39Z",
+  "firstCommitDate": "2019-06-18",
+  "versions": {
+    "tumblebug": "v0.14.1",
+    "spider": "v0.14.1",
+    "terrarium": "v0.1.4",
+    "mapui": "v0.14.0"
+  },
+  "tumblebug": {
+    "firstCommitDate": "2019-06-18",
+    "commits": 5544,
+    "tags": 211,
+    "latestTag": "v0.14.1"
+  },
+  "spider": {
+    "firstCommitDate": "2019-09-24",
+    "commits": 6188,
+    "tags": 231,
+    "latestTag": "v0.14.1"
+  },
+  "combined": {
+    "commits": 11732,
+    "tags": 442
+  },
+  "apis": {
+    "openapiOps": 384,
+    "mcpTools": 67
+  },
+  "coverage": {
+    "cspCount": 10,
+    "totalRegions": 194,
+    "regionsByCsp": {
+      "aws": 33,
+      "azure": 48,
+      "gcp": 43,
+      "alibaba": 32,
+      "tencent": 17,
+      "ibm": 13,
+      "ncp": 3,
+      "nhn": 3,
+      "kt": 1,
+      "openstack": 1
+    },
+    "managedK8sCsps": [
+      "alibaba",
+      "aws",
+      "azure",
+      "gcp",
+      "ibm",
+      "ncp",
+      "nhn",
+      "tencent"
+    ],
+    "csiProviders": [
+      "alibaba",
+      "aws",
+      "azure",
+      "gcp",
+      "ibm",
+      "ncp",
+      "nhn",
+      "onprem",
+      "tencent"
+    ],
+    "rdbmsCsps": [
+      "alibaba",
+      "aws",
+      "azure",
+      "gcp",
+      "ibm",
+      "ncp",
+      "nhn",
+      "openstack",
+      "tencent"
+    ]
+  },
+  "catalog": {
+    "specs": 98960,
+    "images": 234602,
+    "pricedPct": 94,
+    "gpuSpecs": 2807,
+    "arm64Specs": 11583,
+    "latencyPairs": 10890,
+    "snapshotDate": "2026-10-30",
+    "byCsp": {
+      "alibaba": {
+        "images": 432,
+        "specs": 8861,
+        "pricedPct": 95
+      },
+      "aws": {
+        "images": 231722,
+        "specs": 22001,
+        "pricedPct": 98
+      },
+      "azure": {
+        "images": 906,
+        "specs": 49954,
+        "pricedPct": 92
+      },
+      "gcp": {
+        "images": 273,
+        "specs": 12388,
+        "pricedPct": 93
+      },
+      "ibm": {
+        "images": 820,
+        "specs": 2003,
+        "pricedPct": 99
+      },
+      "kt": {
+        "images": 24,
+        "specs": 220,
+        "pricedPct": 35
+      },
+      "ncp": {
+        "images": 84,
+        "specs": 407,
+        "pricedPct": 97
+      },
+      "nhn": {
+        "images": 85,
+        "specs": 71,
+        "pricedPct": 100
+      },
+      "openstack": {
+        "images": 8,
+        "specs": 6,
+        "pricedPct": 0
+      },
+      "tencent": {
+        "images": 248,
+        "specs": 3049,
+        "pricedPct": 100
+      }
+    },
+    "analytics": {
+      "totalGpuSpecs": 2807,
+      "totalArm64Specs": 11583,
+      "latencyPairs": 10890,
+      "osBreakdown": {
+        "linux": 208212,
+        "windows": 25936,
+        "other": 454,
+        "gpuImages": 90954,
+        "basicImages": 11258
+      },
+      "specsByCsp": [
+        {
+          "csp": "azure",
+          "name": "Azure",
+          "specs": 49954,
+          "priced": 46006,
+          "pricedPct": 92,
+          "gpu": 795,
+          "arm64": 2848,
+          "images": 906,
+          "minHr": 0.0052,
+          "medHr": 1.925,
+          "maxHr": 274.46
+        },
+        {
+          "csp": "aws",
+          "name": "AWS",
+          "specs": 22001,
+          "priced": 21576,
+          "pricedPct": 98,
+          "gpu": 756,
+          "arm64": 7068,
+          "images": 231722,
+          "minHr": 0.0028,
+          "medHr": 1.997,
+          "maxHr": 431.88
+        },
+        {
+          "csp": "gcp",
+          "name": "GCP",
+          "specs": 12388,
+          "priced": 11573,
+          "pricedPct": 93,
+          "gpu": 334,
+          "arm64": 1346,
+          "images": 273,
+          "minHr": 0.0076,
+          "medHr": 1.715,
+          "maxHr": 134.76
+        },
+        {
+          "csp": "alibaba",
+          "name": "Alibaba",
+          "specs": 8861,
+          "priced": 8444,
+          "pricedPct": 95,
+          "gpu": 484,
+          "arm64": 321,
+          "images": 432,
+          "minHr": 0.0039,
+          "medHr": 0.648,
+          "maxHr": 144.97
+        },
+        {
+          "csp": "tencent",
+          "name": "Tencent",
+          "specs": 3049,
+          "priced": 3047,
+          "pricedPct": 100,
+          "gpu": 132,
+          "arm64": 0,
+          "images": 248,
+          "minHr": 0.01,
+          "medHr": 0.67,
+          "maxHr": 41.07
+        },
+        {
+          "csp": "ibm",
+          "name": "IBM",
+          "specs": 2003,
+          "priced": 1985,
+          "pricedPct": 99,
+          "gpu": 111,
+          "arm64": 0,
+          "images": 820,
+          "minHr": 0.038,
+          "medHr": 1.907,
+          "maxHr": 118.5
+        },
+        {
+          "csp": "ncp",
+          "name": "NCP",
+          "specs": 407,
+          "priced": 393,
+          "pricedPct": 97,
+          "gpu": 105,
+          "arm64": 0,
+          "images": 84,
+          "minHr": 0.011,
+          "medHr": 0.719,
+          "maxHr": 36.76
+        },
+        {
+          "csp": "kt",
+          "name": "KT Cloud",
+          "specs": 220,
+          "priced": 77,
+          "pricedPct": 35,
+          "gpu": 81,
+          "arm64": 0,
+          "images": 24,
+          "minHr": 0.0185,
+          "medHr": 0.615,
+          "maxHr": 8.95
+        },
+        {
+          "csp": "nhn",
+          "name": "NHN",
+          "specs": 71,
+          "priced": 71,
+          "pricedPct": 100,
+          "gpu": 9,
+          "arm64": 0,
+          "images": 85,
+          "minHr": 0.0099,
+          "medHr": 0.295,
+          "maxHr": 35.41
+        },
+        {
+          "csp": "openstack",
+          "name": "OpenStack",
+          "specs": 6,
+          "priced": 0,
+          "pricedPct": 0,
+          "gpu": 0,
+          "arm64": 0,
+          "images": 8,
+          "minHr": null,
+          "medHr": null,
+          "maxHr": null
+        }
+      ],
+      "gpuModels": [
+        {
+          "model": "NVIDIA T4",
+          "specs": 480,
+          "csps": [
+            "AWS",
+            "Azure",
+            "Alibaba",
+            "Tencent",
+            "NCP",
+            "NHN",
+            "KT"
+          ],
+          "minHr": 0.46,
+          "medHr": 1.85
+        },
+        {
+          "model": "NVIDIA L4",
+          "specs": 385,
+          "csps": [
+            "AWS",
+            "GCP",
+            "IBM",
+            "NCP"
+          ],
+          "minHr": 0.2,
+          "medHr": 1.81
+        },
+        {
+          "model": "NVIDIA A10",
+          "specs": 356,
+          "csps": [
+            "Alibaba",
+            "Azure"
+          ],
+          "minHr": 0.25,
+          "medHr": 2.29
+        },
+        {
+          "model": "NVIDIA RTX PRO 6000",
+          "specs": 168,
+          "csps": [
+            "Azure",
+            "GCP"
+          ],
+          "minHr": 0.32,
+          "medHr": 4.5
+        },
+        {
+          "model": "NVIDIA A100",
+          "specs": 152,
+          "csps": [
+            "AWS",
+            "Azure",
+            "GCP",
+            "Tencent",
+            "NHN",
+            "KT"
+          ],
+          "minHr": 3.67,
+          "medHr": 14.69
+        },
+        {
+          "model": "NVIDIA V100",
+          "specs": 146,
+          "csps": [
+            "AWS",
+            "Alibaba",
+            "IBM",
+            "Tencent",
+            "KT"
+          ],
+          "minHr": 1.72,
+          "medHr": 6.28
+        },
+        {
+          "model": "NVIDIA A10G",
+          "specs": 144,
+          "csps": [
+            "AWS"
+          ],
+          "minHr": 1.01,
+          "medHr": 4.1
+        },
+        {
+          "model": "NVIDIA H100",
+          "specs": 142,
+          "csps": [
+            "AWS",
+            "Azure",
+            "GCP",
+            "IBM"
+          ],
+          "minHr": 6.88,
+          "medHr": 22.12
+        },
+        {
+          "model": "NVIDIA L40S",
+          "specs": 98,
+          "csps": [
+            "AWS",
+            "IBM"
+          ],
+          "minHr": 1.86,
+          "medHr": 6.5
+        },
+        {
+          "model": "NVIDIA L20",
+          "specs": 81,
+          "csps": [
+            "Alibaba",
+            "Tencent"
+          ],
+          "minHr": 0.17,
+          "medHr": 3.01
+        }
+      ],
+      "priceTiers": [
+        {
+          "tier": "<$0.10/h",
+          "count": 5185
+        },
+        {
+          "tier": "$0.10–$0.50/h",
+          "count": 21171
+        },
+        {
+          "tier": "$0.50–$2/h",
+          "count": 24096
+        },
+        {
+          "tier": "$2–$10/h",
+          "count": 34362
+        },
+        {
+          "tier": "$10+/h",
+          "count": 8358
+        },
+        {
+          "tier": "Unpriced",
+          "count": 5788
+        }
+      ],
+      "bench4v16g": [
+        {
+          "csp": "AWS",
+          "specs": 720,
+          "minHr": 0.0896,
+          "medHr": 0.2342
+        },
+        {
+          "csp": "Azure",
+          "specs": 1434,
+          "minHr": 0.0896,
+          "medHr": 0.24
+        },
+        {
+          "csp": "Tencent",
+          "specs": 136,
+          "minHr": 0.09,
+          "medHr": 0.2
+        },
+        {
+          "csp": "Alibaba",
+          "specs": 397,
+          "minHr": 0.094,
+          "medHr": 0.1816
+        },
+        {
+          "csp": "GCP",
+          "specs": 466,
+          "minHr": 0.1115,
+          "medHr": 0.2141
+        },
+        {
+          "csp": "NHN",
+          "specs": 3,
+          "minHr": 0.1615,
+          "medHr": 0.1954
+        },
+        {
+          "csp": "KT Cloud",
+          "specs": 2,
+          "minHr": 0.1621,
+          "medHr": 0.1824
+        },
+        {
+          "csp": "NCP",
+          "specs": 17,
+          "minHr": 0.1745,
+          "medHr": 0.1892
+        },
+        {
+          "csp": "IBM",
+          "specs": 35,
+          "minHr": 0.193,
+          "medHr": 0.233
+        }
+      ]
+    }
+  },
+  "docs": {
+    "featureGuides": 22,
+    "testingGuides": 6,
+    "designAndUseCases": 8
+  }
+}
