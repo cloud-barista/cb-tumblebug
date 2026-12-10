@@ -1,4 +1,4 @@
-# Check auto merge contiditons of PR and proceed merging
+# Check auto merge conditions of PR and proceed merging
 name: "Auto-merge in condition"
 
 # Event on a comment (in PR)
@@ -6,13 +6,13 @@ on:
   issue_comment:
     types: [created]
 jobs:
-  # Check auto merge contiditons of PR and proceed merging
-  automerge:  
-    # Apply this job if it is a PR and by OWNER with '/approve' comment
-    if: ${{ github.event.issue.pull_request && startsWith(github.event.comment.body, '/approve') }}
-    
+  # Check auto merge conditions of PR and proceed merging
+  automerge:
+    # Apply this job if it is a PR with '/approve' comment (excluding '/approve cancel')
+    if: ${{ github.event.issue.pull_request && startsWith(github.event.comment.body, '/approve') && !startsWith(github.event.comment.body, '/approve cancel') }}
+
     runs-on: ubuntu-latest
-    # Explicit token scopes: labeling needs write (default token can be read-only)
+    # Explicit token scopes: labeling & bot approval need write
     permissions:
       issues: write
       pull-requests: write
@@ -21,7 +21,7 @@ jobs:
       - name: Extract Repository Name
         id: repo-name
         run: echo "REPO_NAME=$(echo ${{ github.repository }} | cut -d'/' -f2)" >> $GITHUB_ENV
-        
+
       - name: Get Maintainer Team Members
         id: check-team-members
         run: |
@@ -35,7 +35,7 @@ jobs:
                           https://api.github.com/orgs/cloud-barista/teams/${TEAM_NAME}/members | jq -r '.[] | .login' | tr '\n' ',')
           echo "TEAM_MEMBERS=$TEAM_MEMBERS" >> $GITHUB_ENV
           echo "TEAM_MEMBERS: ${TEAM_MEMBERS}"
-          
+
       - name: Verify if GITHUB_ACTOR is a Maintainer Team Member
         run: |
           TEAM_MEMBERS_ARRAY=(${TEAM_MEMBERS//,/ })
@@ -43,8 +43,8 @@ jobs:
             echo "User ${GITHUB_ACTOR} is not a member of the team. Stopping workflow."
             exit 1
           fi
-      
-      # Apply 'approved' label when OWNER left '/approve' comment
+
+      # Apply 'approved' label when maintainer left '/approve' comment
       - name: Add 'approved' label
         run: gh pr edit ${{ github.event.issue.number }} -R ${{ github.repository }} --add-label approved
         env:
@@ -56,20 +56,68 @@ jobs:
           gh pr review ${{ github.event.issue.number }} -R ${{ github.repository }} --approve || true
         env:
           GH_TOKEN: ${{ github.token }}
-      
-      # AutoMerging if this PR has MERGE_LABELS: approved, lgtm (not wip, hold)
-      - name: automerge-lgtm-approved
-        uses: "pascalgn/automerge-action@v0.16.4"
-        with:
-          args: "--trace"
+
+      # Merge PR directly via gh CLI (or enable GitHub native auto-merge if checks are still running)
+      - name: Merge PR (approved, !wip, !hold)
         env:
-          GITHUB_TOKEN: "${{ secrets.CR_PAT }}"
-          MERGE_LABELS: "approved,!wip,!hold"
-          MERGE_REMOVE_LABELS: ""
-          MERGE_METHOD: "merge"
-          MERGE_COMMIT_MESSAGE: "pull-request-title"
-          MERGE_FORKS: "true"
-          MERGE_RETRIES: "6"
-          MERGE_RETRY_SLEEP: "10000"
-          UPDATE_LABELS: "automerge"
-          UPDATE_METHOD: "merge"
+          GH_TOKEN: ${{ secrets.CR_PAT }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          PR_JSON=$(gh pr view "$PR_NUMBER" -R "$REPO" --json state,title,isDraft,labels)
+          PR_STATE=$(echo "$PR_JSON" | jq -r '.state')
+          PR_TITLE=$(echo "$PR_JSON" | jq -r '.title')
+          IS_DRAFT=$(echo "$PR_JSON" | jq -r '.isDraft')
+
+          if [ "$PR_STATE" != "OPEN" ]; then
+            echo "PR #${PR_NUMBER} is already ${PR_STATE}. Nothing to do."
+            exit 0
+          fi
+
+          if [ "$IS_DRAFT" = "true" ]; then
+            echo "PR #${PR_NUMBER} is a draft. Skipping merge."
+            exit 0
+          fi
+
+          BLOCKING_LABELS=$(echo "$PR_JSON" | jq -r '[.labels[].name | select(. == "wip" or . == "hold")] | join(", ")')
+          if [ -n "$BLOCKING_LABELS" ]; then
+            echo "PR #${PR_NUMBER} has blocking label(s): ${BLOCKING_LABELS}. Skipping merge."
+            exit 0
+          fi
+
+          # Give GitHub a moment to index the bot review before merging
+          sleep 3
+
+          LAST_ERR=""
+          for attempt in 1 2 3 4; do
+            STATUS_JSON=$(gh pr view "$PR_NUMBER" -R "$REPO" --json mergeable,mergeStateStatus,reviewDecision)
+            MERGEABLE=$(echo "$STATUS_JSON" | jq -r '.mergeable')
+            MERGE_STATE=$(echo "$STATUS_JSON" | jq -r '.mergeStateStatus')
+            REVIEW_DEC=$(echo "$STATUS_JSON" | jq -r '.reviewDecision')
+            echo "Attempt ${attempt}/4: mergeable=${MERGEABLE}, mergeStateStatus=${MERGE_STATE}, reviewDecision=${REVIEW_DEC}"
+
+            if [ "$MERGEABLE" = "CONFLICTING" ] || [ "$MERGE_STATE" = "DIRTY" ]; then
+              echo "::error::PR #${PR_NUMBER} has merge conflicts (${MERGE_STATE}). Please rebase or resolve conflicts."
+              exit 1
+            fi
+
+            if ERR=$(gh pr merge "$PR_NUMBER" -R "$REPO" --merge --subject "$PR_TITLE" 2>&1); then
+              echo "PR #${PR_NUMBER} merged successfully."
+              exit 0
+            fi
+            LAST_ERR="$ERR"
+            echo "Immediate merge attempt ${attempt} did not complete: ${LAST_ERR}"
+            sleep 8
+          done
+
+          # Fallback: hand off to GitHub native auto-merge (e.g., if checks are still in progress)
+          echo "Trying GitHub native auto-merge (--auto) for PR #${PR_NUMBER}..."
+          if AUTO_ERR=$(gh pr merge "$PR_NUMBER" -R "$REPO" --auto --merge --subject "$PR_TITLE" 2>&1); then
+            echo "GitHub native auto-merge enabled for PR #${PR_NUMBER}. It will merge automatically once requirements pass."
+            exit 0
+          fi
+
+          echo "::error::Failed to merge PR #${PR_NUMBER}. Immediate error: ${LAST_ERR} | Auto-merge error: ${AUTO_ERR}"
+          exit 1

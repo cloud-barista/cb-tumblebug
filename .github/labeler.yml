@@ -1,19 +1,75 @@
+# Path-based PR auto-labeling rules (actions/labeler@v7)
+# Reuses existing repository labels + clear area labels with recursive globs (**/*).
+
 docs:
-- changed-files:
-  - any-glob-to-any-file: '*.md'
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'docs/**/*'
+
+testing:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/testing/**/*'
+          - '**/*_test.go'
+          - 'src/testclient/**/*'
 
 api:
-- changed-files:
-  - any-glob-to-any-file: 'src/interface/rest/*'
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/interface/rest/**/*'
+
+swagger:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/interface/rest/docs/**/*'
+
+mcp:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/interface/mcp/**/*'
 
 src:
-- changed-files:
-  - any-glob-to-any-file: 'src/*'
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/core/**/*'
+          - 'src/kvstore/**/*'
+          - 'src/main.go'
+          - 'cmd/**/*'
+
+deployment:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'deployments/**/*'
+          - 'docker-compose*.yaml'
+          - 'Dockerfile'
 
 script:
-- changed-files:
-  - any-glob-to-any-file: 'scripts/*'
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'scripts/**/*'
+          - 'init/**/*'
+          - 'Makefile'
 
 asset:
-- changed-files:
-  - any-glob-to-any-file: 'assets/*'
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'assets/**/*'
+
+website:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'website/**/*'
+
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**/*'
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'go.mod'
+          - 'go.sum'
+          - 'src/interface/mcp/requirements*.txt'
+          - 'src/interface/mcp/pyproject.toml'
