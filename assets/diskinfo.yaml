@@ -3,7 +3,7 @@
 # GET /tumblebug/ns/{nsId}/resources/spec/{specId}/diskOptions (see resource/diskinfo.go).
 # No CB-Spider call is made; live per-zone stock is POST .../reviewSpecImagePair.
 #
-# Last Updated: 2026-10-07 (KT default root/data disk type: SSD)
+# Last Updated: 2026-12-10 (Tencent all-SSD families specPatterns and defaultRootDiskType)
 # Sources: official CSP documentation (links per CSP), cross-checked by provisioning every root-capable
 # type as a VM root disk and creating every data-capable type as a data disk through CB-Tumblebug
 #
@@ -316,12 +316,15 @@ disk:
       api: https://www.tencentcloud.com/document/product/213/15753
     rootDiskSelectable: true
     dataDiskSelectable: true
-    defaultRootDiskType: CLOUD_PREMIUM
+    defaultRootDiskType: ""
     defaultDataDiskType: CLOUD_PREMIUM
     note: >-
-      Tencent does not document a per-type system disk maximum (minimum 50 GB). Data disk type
-      availability varies by zone. CLOUD_BASIC is no longer a purchasable CBS product.
-    diskTypeOrder: [CLOUD_PREMIUM, CLOUD_SSD, CLOUD_HSSD, CLOUD_BSSD, CLOUD_TSSD]
+      "default" root disk type lets Tencent CVM pick the default for the instance family
+      (CLOUD_PREMIUM on older families, CLOUD_BSSD on newer all-SSD families such as
+      SA4/SA5/S7/S8/M8/MA4/MA5). Tencent does not document a per-type system disk maximum
+      (minimum 50 GB). Data disk type availability varies by zone. CLOUD_BASIC is no longer a
+      purchasable CBS product.
+    diskTypeOrder: [CLOUD_PREMIUM, CLOUD_BSSD, CLOUD_SSD, CLOUD_HSSD, CLOUD_TSSD]
     diskTypes:
       CLOUD_PREMIUM:
         name: Premium Cloud Storage
@@ -330,6 +333,9 @@ disk:
         dataDisk: true
         rootDiskSizeGB: {min: 50}
         dataDiskSizeGB: {min: 10, max: 32000, step: 10}
+        availability:
+          specPatterns: {except: ["SA4.*", "SA5.*", "S7.*", "S8.*", "C7.*", "M7.*", "M8.*", "MA4.*", "MA5.*", "MA9.*", "MA9e.*"]}
+          note: Not supported on newer all-SSD instance families (SA4, SA5, S7, S8, C7, M7, M8, MA4, MA5, MA9, MA9e).
       CLOUD_SSD:
         name: SSD Cloud Storage
         description: High-IOPS SSD
@@ -337,6 +343,9 @@ disk:
         dataDisk: true
         rootDiskSizeGB: {min: 50}
         dataDiskSizeGB: {min: 20, max: 32000, step: 10}
+        availability:
+          specPatterns: {except: ["SA4.*", "SA5.*", "S7.*", "S8.*", "C7.*", "M7.*", "M8.*", "MA4.*", "MA5.*", "MA9.*", "MA9e.*"]}
+          note: Not supported on newer all-SSD instance families (SA4, SA5, S7, S8, C7, M7, M8, MA4, MA5, MA9, MA9e).
       CLOUD_HSSD:
         name: Enhanced SSD
         description: NVMe-based SSD for latency-sensitive workloads
@@ -345,7 +354,7 @@ disk:
         rootDiskSizeGB: {min: 50}
         dataDiskSizeGB: {min: 20, max: 32000, step: 10}
         availability:
-          specPatterns: {only: ["S5.*", "M5.*", "SA2.*", "S6.*", "M6.*", "SA3.*", "C6.*", "S7.*", "SA5.*"]}
+          specPatterns: {only: ["S5.*", "M5.*", "SA2.*", "S6.*", "M6.*", "M6ce.*", "SA3.*", "MA2.*", "MA3.*", "C6.*", "S7.*", "S8.*", "S9.*", "S9e.*", "S9pro.*", "SA4.*", "SA5.*", "SA9.*", "SA9e.*", "C7.*", "M7.*", "M8.*", "M9.*", "M9e.*", "M9pro.*", "MA4.*", "MA5.*", "MA9.*", "MA9e.*", "MA9m.*"]}
           note: S5/M5/SA2 and newer instance families only (root on SA2.MEDIUM2 verified 2026-08-29).
       CLOUD_BSSD:
         name: Balanced SSD

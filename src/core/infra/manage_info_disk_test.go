@@ -4,19 +4,22 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/cloud-barista/cb-tumblebug/src/core/common"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model"
 	"github.com/cloud-barista/cb-tumblebug/src/kvstore/kvstore"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestFetchNodeDetailsWithRetry_UsesSpiderVMEndpoint(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, http.MethodGet, r.Method)
-		assert.Equal(t, "/vm/csp-vm-01", r.URL.Path)
+		if r.Method != http.MethodGet {
+			t.Errorf("Method = %q, want %q", r.Method, http.MethodGet)
+		}
+		if r.URL.Path != "/vm/csp-vm-01" {
+			t.Errorf("URL.Path = %q, want %q", r.URL.Path, "/vm/csp-vm-01")
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(model.SpiderVMInfo{
 			KeyValueList: []model.KeyValue{{Key: "VpcId", Value: "vpc-123"}},
@@ -34,10 +37,18 @@ func TestFetchNodeDetailsWithRetry_UsesSpiderVMEndpoint(t *testing.T) {
 		ConnectionName:  "aws-ap-northeast-2",
 		CspResourceName: "csp-vm-01",
 	})
-	require.NoError(t, err)
-	require.Len(t, kvList, 1)
-	assert.Equal(t, "VpcId", kvList[0].Key)
-	assert.Equal(t, "vpc-123", kvList[0].Value)
+	if err != nil {
+		t.Fatalf("fetchNodeDetailsWithRetry() unexpected error: %v", err)
+	}
+	if len(kvList) != 1 {
+		t.Fatalf("len(kvList) = %d, want 1", len(kvList))
+	}
+	if kvList[0].Key != "VpcId" {
+		t.Errorf("kvList[0].Key = %q, want %q", kvList[0].Key, "VpcId")
+	}
+	if kvList[0].Value != "vpc-123" {
+		t.Errorf("kvList[0].Value = %q, want %q", kvList[0].Value, "vpc-123")
+	}
 }
 
 func TestGetAvailableDataDisks_HydratesNodeFromNodeGroup(t *testing.T) {
@@ -54,8 +65,12 @@ func TestGetAvailableDataDisks_HydratesNodeFromNodeGroup(t *testing.T) {
 		ConnectionName: "aws-ap-northeast-2",
 		Region:         model.RegionInfo{Region: "ap-northeast-2", Zone: "ap-northeast-2a"},
 	})
-	require.NoError(t, err)
-	require.NoError(t, kvstore.Put(ngKey, string(ngVal)))
+	if err != nil {
+		t.Fatalf("json.Marshal(NodeGroupInfo) unexpected error: %v", err)
+	}
+	if err := kvstore.Put(ngKey, string(ngVal)); err != nil {
+		t.Fatalf("kvstore.Put(%q) unexpected error: %v", ngKey, err)
+	}
 
 	// Store an unhydrated Node record (empty ConnectionName) as Tumblebug persists it in kvstore.
 	nodeKey := common.GenInfraKey(nsID, infraID, nodeID)
@@ -63,8 +78,12 @@ func TestGetAvailableDataDisks_HydratesNodeFromNodeGroup(t *testing.T) {
 		Id:          nodeID,
 		NodeGroupId: ngID,
 	})
-	require.NoError(t, err)
-	require.NoError(t, kvstore.Put(nodeKey, string(nodeVal)))
+	if err != nil {
+		t.Fatalf("json.Marshal(NodeInfo) unexpected error: %v", err)
+	}
+	if err := kvstore.Put(nodeKey, string(nodeVal)); err != nil {
+		t.Fatalf("kvstore.Put(%q) unexpected error: %v", nodeKey, err)
+	}
 
 	disks := []model.DataDiskInfo{
 		{
@@ -96,8 +115,12 @@ func TestGetAvailableDataDisks_HydratesNodeFromNodeGroup(t *testing.T) {
 		k := common.GenResourceKey(nsID, model.StrDataDisk, d.Id)
 		diskKeys = append(diskKeys, k)
 		v, err := json.Marshal(d)
-		require.NoError(t, err)
-		require.NoError(t, kvstore.Put(k, string(v)))
+		if err != nil {
+			t.Fatalf("json.Marshal(DataDiskInfo) unexpected error: %v", err)
+		}
+		if err := kvstore.Put(k, string(v)); err != nil {
+			t.Fatalf("kvstore.Put(%q) unexpected error: %v", k, err)
+		}
 	}
 
 	t.Cleanup(func() {
@@ -109,15 +132,29 @@ func TestGetAvailableDataDisks_HydratesNodeFromNodeGroup(t *testing.T) {
 	})
 
 	res, err := GetAvailableDataDisks(nsID, infraID, nodeID, "")
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("GetAvailableDataDisks(\"\") unexpected error: %v", err)
+	}
 	avail, ok := res.([]model.DataDiskInfo)
-	require.True(t, ok)
-	require.Len(t, avail, 1)
-	assert.Equal(t, "dd-avail", avail[0].Id)
+	if !ok {
+		t.Fatalf("GetAvailableDataDisks(\"\") returned %T, want []model.DataDiskInfo", res)
+	}
+	if len(avail) != 1 {
+		t.Fatalf("len(avail) = %d, want 1", len(avail))
+	}
+	if avail[0].Id != "dd-avail" {
+		t.Errorf("avail[0].Id = %q, want %q", avail[0].Id, "dd-avail")
+	}
 
 	idRes, err := GetAvailableDataDisks(nsID, infraID, nodeID, "id")
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("GetAvailableDataDisks(\"id\") unexpected error: %v", err)
+	}
 	idList, ok := idRes.([]string)
-	require.True(t, ok)
-	assert.Equal(t, []string{"dd-avail"}, idList)
+	if !ok {
+		t.Fatalf("GetAvailableDataDisks(\"id\") returned %T, want []string", idRes)
+	}
+	if !slices.Equal(idList, []string{"dd-avail"}) {
+		t.Errorf("idList = %v, want %v", idList, []string{"dd-avail"})
+	}
 }

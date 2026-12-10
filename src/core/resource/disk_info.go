@@ -179,6 +179,16 @@ func BuildDiskSupportInfo(cspKey, view string, scope DiskScopeFilter) model.Disk
 		DefaultDataDiskType: provider.DefaultDataDiskType,
 		Note:                provider.Note,
 	}
+	if info.DefaultRootDiskType != "" {
+		if t, ok := provider.DiskTypes[info.DefaultRootDiskType]; ok && availabilityMismatch(t.Availability, scope) != "" {
+			info.DefaultRootDiskType = ""
+		}
+	}
+	if info.DefaultDataDiskType != "" {
+		if t, ok := provider.DiskTypes[info.DefaultDataDiskType]; ok && availabilityMismatch(t.Availability, scope) != "" {
+			info.DefaultDataDiskType = ""
+		}
+	}
 	for _, k := range orderedDiskTypeKeys(provider) {
 		t := provider.DiskTypes[k]
 		item := model.DiskTypeInfo{
