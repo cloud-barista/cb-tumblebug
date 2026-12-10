@@ -209,7 +209,11 @@ if [ "$ACTION" != "install" ]; then
                 wave_num=$((wave_num + 1))
                 echo ""
                 echo "---- Wave ${wave_num}/${#STARTUP_WAVES[@]}: $wave_services ----"
-                run_with_heartbeat "Wave ${wave_num}/${#STARTUP_WAVES[@]}" $SUDO_PREFIX ./mcc infra run -d -s "$wave_services"
+                if ! run_with_heartbeat "Wave ${wave_num}/${#STARTUP_WAVES[@]}" $SUDO_PREFIX ./mcc infra run -d -s "$wave_services"; then
+                    echo "   ⚠️  Wave ${wave_num} reported an initial startup healthcheck timeout — waiting 15s and retrying once..."
+                    sleep 15
+                    run_with_heartbeat "Wave ${wave_num}/${#STARTUP_WAVES[@]} (retry)" $SUDO_PREFIX ./mcc infra run -d -s "$wave_services"
+                fi
             done
 
             echo ""
