@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud-Barista: Multi-Cloud Infrastructure Orchestration at Scale (CB-Tumblebug &amp; CB-Spider)</title>
+  <meta name="description" content="Cloud-Barista (CB-Tumblebug &amp; CB-Spider) is an Apache-2.0 open-source multi-cloud infrastructure orchestrator at scale across 10+ global, regional, and OpenStack clouds." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M5 15.5C5 12.46 7.46 10 10.5 10H14.5C17.26 10 19.5 12.24 19.5 15C19.5 17.76 17.26 20 14.5 20H9.5C7.01 20 5 17.99 5 15.5Z" stroke="#38bdf8" stroke-width="1.8" />
+            <path d="M8.5 10C8.5 6.96 10.96 4.5 14 4.5C16.76 4.5 19.04 6.53 19.44 9.18" stroke="#818cf8" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="12" cy="15" r="2" fill="#34d399" />
+          </svg>
+        </div>
+        <div class="brand-stack">
+          <span class="brand-name">Cloud-Barista</span>
+          <span class="brand-sub">CB-Tumblebug · CB-Spider</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#demos" data-i18n="nav.demos">Use Cases</a>
+        <a href="#architecture" data-i18n="nav.arch">Architecture</a>
+        <a href="#catalog" data-i18n="nav.catalog">Asset Catalog</a>
+        <a href="#cloud-native" data-i18n="nav.cn">Cloud Native</a>
+        <a href="#coverage" data-i18n="nav.coverage">Coverage</a>
+        <a href="#docs" data-i18n="nav.docs">Docs</a>
+        <a href="#adopters" data-i18n="nav.adopters">Adopters</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="langToggle" class="lang-toggle" type="button" aria-label="Toggle language">
+          <span id="langEn" class="active">EN</span>
+          <span>/</span>
+          <span id="langKr">KR</span>
+        </button>
+        <a class="btn btn-sm btn-ghost" href="https://github.com/cloud-barista/cb-tumblebug" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="pill-badge">
+              <span class="pill-dot"></span>
+              <span data-i18n="hero.badge">Open Source Since 2019 · Apache-2.0 · Release v0.14.1</span>
+            </div>
+
+            <h1>
+              <span class="gradient-text" data-i18n="hero.title1">Multi-Cloud Infrastructure</span>
+              <span data-i18n="hero.title2">Orchestration</span>
+              <span data-i18n="hero.title3">at Scale</span>
+            </h1>
+
+            <p class="hero-desc" data-i18n="hero.desc">
+              Cloud-Barista unites CB-Tumblebug (multi-cloud infrastructure orchestrator, live asset catalog, and MCP server) with CB-Spider (universal cloud driver) and OpenTofu to provision, scale, and operate heterogeneous IaaS (compute, GPU, networking, storage, and managed platforms) across 10+ global, regional, and OpenStack clouds through one API.
+            </p>
+
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="#quickstart" data-i18n="hero.cta.start">Get Started in 5 Minutes</a>
+              <a class="btn btn-ghost" href="#architecture" data-i18n="hero.cta.arch">Explore Architecture</a>
+              <a class="btn btn-ghost" href="https://github.com/cloud-barista/cb-tumblebug" target="_blank" rel="noopener">CB-Tumblebug →</a>
+            </div>
+
+            <div class="hero-tags">
+              <span class="mini-tag" data-stat="tag.tb">CB-Tumblebug v0.14.1</span>
+              <span class="mini-tag" data-stat="tag.sp">CB-Spider v0.14.1</span>
+              <span class="mini-tag">OpenTofu · MC-Terrarium</span>
+              <span class="mini-tag">Kubernetes &amp; Helm</span>
+              <span class="mini-tag">MCP + AgentGateway</span>
+            </div>
+          </div>
+
+          <!-- Interactive Global Multi-Cloud Topology & Live Cost Card -->
+          <div class="hero-card" aria-label="Interactive Multi-Cloud Infrastructure & Cost Control">
+            <div class="hero-card-bar">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <div class="hero-preset-tabs" role="tablist" aria-label="Select infrastructure topology preset">
+                <button type="button" class="hero-preset-btn active" data-hero-preset="gpu" data-i18n="hero.p.gpu">AI GPU Farm</button>
+                <button type="button" class="hero-preset-btn" data-hero-preset="scale" data-i18n="hero.p.scale">10k Global Fleet</button>
+                <button type="button" class="hero-preset-btn" data-hero-preset="hybrid" data-i18n="hero.p.hybrid">Hybrid + OpenStack</button>
+              </div>
+            </div>
+
+            <div id="hero-topo-stage" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- Verified Metrics Bar -->
+        <div class="metrics-bar">
+          <div class="metric-card">
+            <div class="metric-val" data-stat="metric.csps">10<span>+</span> CSPs</div>
+            <div class="metric-lbl" data-i18n="metric.csps">Global &amp; regional CSPs and private OpenStack</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" data-stat="metric.catalog">98.9k <span>/</span> 234.6k</div>
+            <div class="metric-lbl" data-i18n="metric.catalog">Validated VM specs &amp; images (2,807 GPU, 94% priced)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" data-stat="metric.scale">194<span>+</span> / 10k</div>
+            <div class="metric-lbl" data-i18n="metric.scale">Cloud regions &amp; 10,000-VM lifecycle scale validated</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" data-stat="metric.longevity">11.7k<span>+</span> · 7y</div>
+            <div class="metric-lbl" data-i18n="metric.longevity">Combined commits &amp; 442+ releases since June 2019</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" data-stat="metric.apis">384 <span>/</span> 67</div>
+            <div class="metric-lbl" data-i18n="metric.apis">OpenAPI REST endpoints &amp; production-hardened MCP tools</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Recorded Demo Showcase (4 Flagship Multi-Cloud Recordings) -->
+    <section id="demos" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="demo.eyebrow">USE CASE WALKTHROUGHS</span>
+          <h2 data-i18n="demo.title">Multi-Cloud Use Cases, Step by Step</h2>
+          <p data-i18n="demo.desc">
+            Step-by-step screen recordings of representative multi-cloud workflows. Click any step to inspect, slow down to 0.5×, or expand to fullscreen.
+          </p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-tabs" role="tablist" aria-label="Select live demo">
+            <button type="button" class="demo-tab active" data-demo-id="llm">
+              <strong data-i18n="demo.t1.t">Multi-Cloud LLM Fleet</strong>
+              <span data-i18n="demo.t1.s">7 Steps · make init → AWS + GCP + Azure</span>
+            </button>
+            <button type="button" class="demo-tab" data-demo-id="mcp">
+              <strong data-i18n="demo.t2.t">MCP AI-Driven GPU Farm</strong>
+              <span data-i18n="demo.t2.s">6 Steps · Claude Code → 8× L4 + WebUI</span>
+            </button>
+            <button type="button" class="demo-tab" data-demo-id="scale10k">
+              <strong data-i18n="demo.t3.t">10,372 VMs Global Scale</strong>
+              <span data-i18n="demo.t3.s">5 Steps · 9+ CSPs · 145 NodeGroups</span>
+            </button>
+            <button type="button" class="demo-tab" data-demo-id="clouds">
+              <strong data-i18n="demo.t4.t">Clouds on Clouds (OSS '26)</strong>
+              <span data-i18n="demo.t4.s">7 Steps · Bare-Metal → OpenStack → K8s</span>
+            </button>
+            <button type="button" class="demo-tab" data-demo-id="k8sserve">
+              <strong data-i18n="demo.t5.t">K8s + KServe &amp; AI MCP</strong>
+              <span data-i18n="demo.t5.s">7 Steps · IaaS → K8s/OTel → KServe → MCP</span>
+            </button>
+          </div>
+
+          <div class="demo-stage">
+            <div class="video-frame">
+              <div class="walkthrough-viewport" id="demo-viewport" style="cursor: pointer;">
+                <div class="video-badge">
+                  <span class="rec-dot"></span>
+                  <span id="demo-badge-text">STEP 1 / 7</span>
+                </div>
+                <button type="button" id="demo-zoom-btn" class="zoom-hint" data-i18n="demo.zoom">⛶ Fullscreen</button>
+                <video id="demo-video" class="walkthrough-img" autoplay muted playsinline preload="metadata" poster="media/steps/llm-1.jpg">
+                  <source id="demo-video-src" src="media/steps/llm-1.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="walkthrough-caption">
+                <div class="walkthrough-caption-main">
+                  <div id="demo-cap-title" class="walkthrough-caption-title">1. 1-Minute make init Catalog Restore</div>
+                  <div id="demo-cap-sub" class="walkthrough-caption-sub">Restores 10 CSPs, 194 regions, specs, images &amp; 22 templates in ~1 minute</div>
+                </div>
+                <span id="demo-cap-metric" class="walkthrough-metric-pill">10 CSPs · 194 Regions (~1 min)</span>
+              </div>
+              <div class="video-controls">
+                <button type="button" id="demo-prev-btn" class="vid-btn" aria-label="Previous step">←</button>
+                <button type="button" id="demo-play-btn" class="vid-btn">❚❚</button>
+                <button type="button" id="demo-next-btn" class="vid-btn" aria-label="Next step">→</button>
+                <div id="demo-progress" class="vid-progress" style="cursor:pointer;" role="slider" aria-label="Clip progress">
+                  <div id="demo-progress-fill" class="vid-progress-fill"></div>
+                </div>
+                <span id="demo-time" class="vid-time">Step 1 / 7</span>
+                <button type="button" class="vid-btn" data-vid-speed="0.5">0.5×</button>
+                <button type="button" class="vid-btn active" data-vid-speed="1">1×</button>
+              </div>
+            </div>
+
+            <aside class="demo-side" id="demo-side" aria-live="polite"></aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Horizontal Kubernetes & 3-Path CSP Architecture (Slide 31 Blueprint) -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="arch.eyebrow">INTERACTIVE KUBERNETES ARCHITECTURE (make k-up)</span>
+          <h2 data-i18n="arch.title">Single Gateway · AI MCP Governance · 3-Path Multi-Cloud Execution</h2>
+          <p data-i18n="arch.desc">
+            Filter any colored data flow or click any Kubernetes pod, store, or cloud channel below to inspect how CB-Tumblebug orchestrates 10 CSPs through Direct SDK, CB-Spider, and MC-Terrarium (OpenTofu).
+          </p>
+        </div>
+
+        <!-- Interactive Color-Coded Flow Legend -->
+        <div class="arch-legend-bar">
+          <div class="flow-legend" role="tablist" aria-label="Filter architecture flows">
+            <button type="button" class="flow-pill active" data-flow-filter="all" data-i18n="arch.flow.all">All Flows</button>
+            <button type="button" class="flow-pill" data-flow-filter="rest"><span class="flow-line-dot" style="background:#38bdf8;"></span><span data-i18n="arch.flow.rest">Ingress / REST</span></button>
+            <button type="button" class="flow-pill" data-flow-filter="mcp"><span class="flow-line-dot" style="background:#a78bfa;"></span><span data-i18n="arch.flow.mcp">MCP (JWT)</span></button>
+            <button type="button" class="flow-pill" data-flow-filter="direct"><span class="flow-line-dot" style="background:#f59e0b;"></span><span data-i18n="arch.flow.direct">Direct SDK</span></button>
+            <button type="button" class="flow-pill" data-flow-filter="spider"><span class="flow-line-dot" style="background:#34d399;"></span><span>CB-Spider</span></button>
+            <button type="button" class="flow-pill" data-flow-filter="terrarium"><span class="flow-line-dot" style="background:#ec4899;"></span><span>Terrarium</span></button>
+            <button type="button" class="flow-pill" data-flow-filter="secret"><span class="flow-line-dot dashed"></span><span data-i18n="arch.flow.secret">Secrets</span></button>
+          </div>
+          <span class="mono" style="font-size: 11.5px; color: var(--text-dim);" data-i18n="arch.clickhint">Click any node to inspect design rationale →</span>
+        </div>
+
+        <!-- Full-Width Horizontal Interactive SVG Diagram (rendered bilingual in app.js) -->
+        <div class="arch-diagram-shell" id="arch-diagram-shell"></div>
+
+        <!-- Wide 2-Column Dynamic Inspector Panel -->
+        <aside class="arch-inspector-wide" id="arch-inspector" aria-live="polite"></aside>
+
+        <!-- 10,000+ VM Proven Stability & Scale Verification -->
+        <div class="scale-proof">
+          <div class="scale-proof-head">
+            <div>
+              <span class="eyebrow" style="margin-bottom: 4px;" data-i18n="scale.eyebrow">PROVEN STABILITY &amp; ULTRA-LARGE-SCALE VERIFICATION</span>
+              <h3 data-i18n="scale.title">10,456-VM Full Lifecycle Verified on Kubernetes Across 10 CSPs &amp; 146 Regions</h3>
+            </div>
+            <span class="live-chip" data-i18n="scale.badge">0 POD RESTARTS · 0 OOMS · 0 ORPHANS</span>
+          </div>
+
+          <div class="scale-kpis">
+            <div class="scale-kpi">
+              <div class="scale-kpi-val">10,414 / 10,456</div>
+              <div class="scale-kpi-lbl" data-i18n="scale.k1">Running VMs (99.60%) across 10 CSPs &amp; 146 regions; 438/438 shared VPC/SG/Keys created</div>
+            </div>
+            <div class="scale-kpi">
+              <div class="scale-kpi-val">131 ms</div>
+              <div class="scale-kpi-lbl" data-i18n="scale.k2">Median 10,456-node status query (&gt;152× faster access info via in-memory status store)</div>
+            </div>
+            <div class="scale-kpi">
+              <div class="scale-kpi-val">10k → 1 Stream</div>
+              <div class="scale-kpi-lbl" data-i18n="scale.k3">Dual ntfy (:443 KR / :9443 CN, no inbound port) + 1/8-size otelcol-tb mirror &amp; OTel/Loki/Grafana</div>
+            </div>
+            <div class="scale-kpi">
+              <div class="scale-kpi-val">531–991 MiB</div>
+              <div class="scale-kpi-lbl" data-i18n="scale.k4">Steady TB RAM (SP 63–385 MiB, etcd 380–1,427 MiB) across 43m 45s 8-stage run</div>
+            </div>
+          </div>
+
+          <div class="scale-proof-foot">
+            <span data-i18n="scale.foot">
+              Bulk Suspend 184 s · Bulk Resume (+0.0 s Public IP lag) 184 s · 100% Bulk Terminate 271 s · 438/438 single-pass shared resource cleanup via Direct CSP SDK batch sweeping &amp; #2461 architecture.
+            </span>
+            <div class="conf-archive-links">
+              <a class="inspector-link" id="scale-report-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/testing/en/06-large-scale-multicloud-vm-lifecycle.md" target="_blank" rel="noopener" data-i18n="scale.link.rep">10k-VM Test Report ↗</a>
+              <a class="inspector-link" id="scale-arch-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/feature_guide/high-scale-provisioning-architecture.md" target="_blank" rel="noopener" data-i18n="scale.link.arch">High-Scale Architecture Guide ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Multi-Cloud Asset Intelligence Explorer (Loaded in 1 Command via make init) -->
+    <section id="catalog" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="cat.eyebrow">ONE-COMMAND ASSET INTELLIGENCE (make init)</span>
+          <h2 data-i18n="cat.title">Explore the Live Multi-Cloud Spec, GPU, Image &amp; Price Dataset</h2>
+          <p data-i18n="cat.desc">
+            Running make init or make k-init automatically hydrates PostgreSQL with a normalized, production-grade catalog across 10 CSPs, eliminating weeks of manual SKU, AMI, pricing, and latency discovery.
+          </p>
+        </div>
+
+        <div class="catalog-shell">
+          <div class="catalog-kpi-strip">
+            <div class="cat-kpi">
+              <div class="cat-kpi-num" data-stat="cat.specs">98,960</div>
+              <div class="cat-kpi-sub" data-i18n="cat.k1">Normalized Specs (94% priced · 11,583 ARM64)</div>
+            </div>
+            <div class="cat-kpi">
+              <div class="cat-kpi-num emerald" data-stat="cat.gpus">2,807</div>
+              <div class="cat-kpi-sub" data-i18n="cat.k2">GPU Specs (NVIDIA H100/A100/L4/T4 &amp; AMD)</div>
+            </div>
+            <div class="cat-kpi">
+              <div class="cat-kpi-num indigo" data-stat="cat.images">234,602</div>
+              <div class="cat-kpi-sub" data-i18n="cat.k3">OS Images (90,954 GPU-ready · 11,258 curated)</div>
+            </div>
+            <div class="cat-kpi">
+              <div class="cat-kpi-num amber" data-stat="cat.latency">10,890</div>
+              <div class="cat-kpi-sub" data-i18n="cat.k4">Inter-Region Latency Pairs (Cross-Cloud RTT)</div>
+            </div>
+          </div>
+
+          <div class="catalog-toolbar">
+            <div class="pill-tabs" role="tablist" aria-label="Asset intelligence chart views">
+              <button type="button" class="pill-tab active" data-cat-view="csp" data-i18n="cat.v.csp">1. Specs &amp; GPUs by CSP</button>
+              <button type="button" class="pill-tab" data-cat-view="gpu" data-i18n="cat.v.gpu">2. GPU Models &amp; Pricing</button>
+              <button type="button" class="pill-tab" data-cat-view="price" data-i18n="cat.v.price">3. Cross-Cloud Price Benchmark</button>
+              <button type="button" class="pill-tab" data-cat-view="images" data-i18n="cat.v.images">4. OS Images &amp; Latency</button>
+            </div>
+            <span class="mono" style="font-size: 11.5px; color: var(--text-dim);" data-stat="cat.source">Source: assets.dump.gz (10 CSPs)</span>
+          </div>
+
+          <div id="catalog-stage" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bidirectional Cloud Native & Kubernetes Synergy -->
+    <section id="cloud-native" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="cn.eyebrow">KUBERNETES &amp; CLOUD-NATIVE SYNERGY</span>
+          <h2 data-i18n="cn.title">Built on Cloud Native. Built to Supercharge Kubernetes Across Clouds.</h2>
+          <p data-i18n="cn.desc">
+            Cloud-Barista complements the CNCF ecosystem in both directions: it runs natively on Kubernetes with CNCF tooling, while automating multi-cloud infrastructure, clusters, and live cloud asset discovery for Kubernetes workloads.
+          </p>
+        </div>
+
+        <!-- 3-Layer Abstraction Framing (OSS Korea 2026) -->
+        <div class="abstraction-strip">
+          <div class="abs-card">
+            <div class="abs-step" data-i18n="cn.abs1.step">01 · SERVER LAYER</div>
+            <h3>OpenStack</h3>
+            <div class="abs-arrow" data-i18n="cn.abs1.arrow">Abstracts Servers → Hands you a VM</div>
+            <p data-i18n="cn.abs1.desc">Turns bare-metal hardware into private cloud compute, storage, and network pools.</p>
+          </div>
+          <div class="abs-card">
+            <div class="abs-step" data-i18n="cn.abs2.step">02 · NODE LAYER</div>
+            <h3>Kubernetes</h3>
+            <div class="abs-arrow" data-i18n="cn.abs2.arrow">Abstracts Nodes → Hands you a Pod</div>
+            <p data-i18n="cn.abs2.desc">Schedules and self-heals containerized workloads across compute nodes.</p>
+          </div>
+          <div class="abs-card highlight">
+            <div class="abs-step" data-i18n="cn.abs3.step">03 · MULTI-CLOUD LAYER</div>
+            <h3>Cloud-Barista</h3>
+            <div class="abs-arrow" data-i18n="cn.abs3.arrow">Abstracts Clouds → Hands you Multi-Cloud Infra</div>
+            <p data-i18n="cn.abs3.desc">Unifies 10+ public &amp; private clouds so Kubernetes, VMs, GPUs, and nested clouds deploy anywhere via one API.</p>
+          </div>
+        </div>
+
+        <!-- Bidirectional 2-Column Synergy -->
+        <div class="synergy-grid">
+          <div class="synergy-card">
+            <div class="synergy-card-head">
+              <h3 data-i18n="cn.left.title">Cloud Native Powers Cloud-Barista</h3>
+              <span class="arch-badge emerald" data-i18n="cn.left.badge">Runs ON Kubernetes</span>
+            </div>
+            <ul class="synergy-list">
+              <li>
+                <strong data-i18n="cn.l1.t">Kubernetes-First Deployment (Helm + Envoy Gateway)</strong>
+                <span data-i18n="cn.l1.d">Deploy the entire stack on kind, kubeadm, or managed K8s using official Helm charts and Kubernetes Gateway API (Envoy Gateway).</span>
+              </li>
+              <li>
+                <strong data-i18n="cn.l2.t">CNCF State, Secrets &amp; Observability Stack</strong>
+                <span data-i18n="cn.l2.d">Uses etcd for state &amp; MCP mutation journaling, OpenBao for encrypted CSP credentials, and OpenTelemetry + Prometheus + Grafana + ntfy for 10k-node visibility.</span>
+              </li>
+              <li>
+                <strong data-i18n="cn.l3.t">Beyond CB-Spider: OpenTofu &amp; AgentGateway</strong>
+                <span data-i18n="cn.l3.d">Pairs CB-Spider with OpenTofu (via MC-Terrarium) for complementary multi-cloud IaC (cross-CSP site-to-site VPN &amp; IaC extensions) and agentgateway.dev for zero-trust MCP traffic.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="synergy-card">
+            <div class="synergy-card-head">
+              <h3 data-i18n="cn.right.title">Cloud-Barista Empowers Kubernetes</h3>
+              <span class="arch-badge" data-i18n="cn.right.badge">Provisions FOR Kubernetes</span>
+            </div>
+            <ul class="synergy-list">
+              <li>
+                <strong data-i18n="cn.r1.t">Managed K8s (8 CSPs) + VM-Based K8s (All 10 CSPs)</strong>
+                <span data-i18n="cn.r1.d">Create EKS/AKS/GKE/ACK/TKE/IKS/NKS/NHN-NKS clusters directly, or bootstrap kubeadm/k3s on multi-cloud VMs, including nested OpenStack + K8s on bare-metal VMs.</span>
+              </li>
+              <li>
+                <strong data-i18n="cn.r2.t">Unified K8s CSI Storage &amp; Multi-Cloud Services</strong>
+                <span data-i18n="cn.r2.d">Standardizes CSI StorageClass discovery across 8 CSPs + On-Prem, alongside S3/Blob Object Storage, Managed RDBMS, NLB, and Global DNS.</span>
+              </li>
+              <li>
+                <strong data-i18n="cn.r3.t">Pre-Collected Live CSP Asset Catalog for Instant Consumption</strong>
+                <span data-i18n="cn.r3.d">Continuously harvests 98,960 specs, 234,602 images, and 2,807 GPU SKUs (94% priced) across 194 regions, eliminating manual SKU/AMI lookups before launching K8s node pools.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Ecosystem Positioning Table (Respectful & Complementary) -->
+        <div class="table-wrap">
+          <table class="data-table pos-table">
+            <thead>
+              <tr>
+                <th data-i18n="cmp.col.cap">Design Focus</th>
+                <th>Cloud-Barista</th>
+                <th>OpenTofu / Terraform</th>
+                <th>Crossplane</th>
+                <th>Cluster API (CAPI)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="cmp.r1.c">Primary Focus</td>
+                <td><strong data-i18n="cmp.r1.cb">Unified Multi-Cloud IaaS</strong></td>
+                <td data-i18n="cmp.r1.tf">Declarative IaC (Broadest CSP Depth)</td>
+                <td data-i18n="cmp.r1.xp">K8s-Native Control Planes</td>
+                <td data-i18n="cmp.r1.capi">Declarative K8s Lifecycle</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp.r2.c">Multi-Cloud Abstraction</td>
+                <td><span class="status-pill status-yes" data-i18n="cmp.r2.cb">Built-in Normalized API (10+ CSPs)</span></td>
+                <td data-i18n="cmp.r2.tf">Per-CSP Schemas + Modules</td>
+                <td data-i18n="cmp.r2.xp">Custom XRDs &amp; Compositions</td>
+                <td data-i18n="cmp.r2.capi">K8s Cluster &amp; Machine CRDs</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp.r3.c">Live Spec, GPU &amp; Price Catalog</td>
+                <td><span class="status-pill status-yes" data-i18n="cmp.r3.cb">Built-in (98.9k Specs · 234.6k Img)</span></td>
+                <td data-i18n="cmp.r3.tf">External Tools (e.g. Infracost)</td>
+                <td data-i18n="cmp.r3.xp">External / Custom Providers</td>
+                <td data-i18n="cmp.r3.capi">Outside Scope (K8s Nodes)</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp.r4.c">AI Agent (MCP) &amp; Cost Guardrails</td>
+                <td><span class="status-pill status-yes" data-i18n="cmp.r4.cb">Built-in (67 Tools · Cost Cap)</span></td>
+                <td data-i18n="cmp.r4.tf">Composable (MCP · OPA · Infracost)</td>
+                <td data-i18n="cmp.r4.xp">Composable (K8s RBAC · Kyverno)</td>
+                <td data-i18n="cmp.r4.capi">K8s RBAC &amp; Admission Policies</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp.r5.c">Relationship with Cloud-Barista</td>
+                <td><span class="status-pill status-alt" data-i18n="cmp.r5.cb">Multi-Cloud Orchestrator</span></td>
+                <td><span class="status-pill status-alt" data-i18n="cmp.r5.tf">Embedded via MC-Terrarium</span></td>
+                <td><span class="status-pill status-neutral" data-i18n="cmp.r5.xp">Complementary (GitOps)</span></td>
+                <td><span class="status-pill status-neutral" data-i18n="cmp.r5.capi">Complementary (K8s Lifecycle)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multi-Cloud GPU, AI & Neocloud Advantage -->
+    <section id="ai-gpu" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="gpu.eyebrow">MULTI-CLOUD GPU, NEOCLOUD &amp; AIDC FABRIC</span>
+          <h2 data-i18n="gpu.title">Beat GPU Scarcity: Pool Hyperscalers, Neoclouds &amp; AIDCs Under One Control Plane</h2>
+          <p data-i18n="gpu.desc">
+            AI workloads rarely fit inside a single cloud's GPU quota. Cloud-Barista unifies NVIDIA &amp; AMD GPU capacity across hyperscalers, regional clouds, federated AI Data Centers (AIDCs), and OpenStack-based Neoclouds with live pricing, cross-cloud VPN, and ready-to-run AI stacks.
+          </p>
+        </div>
+
+        <div class="gpu-grid">
+          <article class="gpu-card">
+            <div class="gpu-card-top">
+              <span class="arch-badge emerald" data-i18n="gpu.c1.b">2,807+ GPU SKUs</span>
+              <span class="mono" style="font-size: 11.5px; color: var(--text-dim);">NVIDIA · AMD</span>
+            </div>
+            <h3 data-i18n="gpu.c1.t">Cross-Cloud GPU Discovery &amp; Price Arbitrage</h3>
+            <p data-i18n="gpu.c1.d">
+              Search and rank NVIDIA (AWS, Azure, GCP, Alibaba, IBM, NCP, Tencent, NHN, OpenStack) and AMD (Azure) GPU instances by GPU model, VRAM, region, and hourly price, bypassing single-cloud stockouts and quota walls in one query.
+            </p>
+            <div class="gpu-pills">
+              <span class="tech-pill">NVIDIA H100 / A100 / L4 / T4</span>
+              <span class="tech-pill">AMD Instinct / Radeon</span>
+              <span class="tech-pill">94% Live Priced</span>
+            </div>
+          </article>
+
+          <article class="gpu-card">
+            <div class="gpu-card-top">
+              <span class="arch-badge indigo" data-i18n="gpu.c2.b">OpenStack-Native</span>
+              <span class="mono" style="font-size: 11.5px; color: var(--text-dim);">Neocloud · Sovereign AI</span>
+            </div>
+            <h3 data-i18n="gpu.c2.t">Seamless Bridge for Neoclouds &amp; Sovereign AI Clouds</h3>
+            <p data-i18n="gpu.c2.d">
+              Many specialized GPU Neoclouds, national AI centers, and sovereign clouds run on OpenStack. Register any OpenStack endpoint dynamically at runtime and pool Neocloud GPUs alongside AWS, Azure, and GCP through the exact same API.
+            </p>
+            <div class="gpu-pills">
+              <span class="tech-pill">Dynamic OpenStack Onboarding</span>
+              <span class="tech-pill">Bare-Metal Nested Clouds</span>
+              <span class="tech-pill">Zero Vendor Lock-in</span>
+            </div>
+          </article>
+
+          <article class="gpu-card">
+            <div class="gpu-card-top">
+              <span class="arch-badge" data-i18n="gpu.c3.b">Autopilot &amp; Golden Images</span>
+              <span class="mono" style="font-size: 11.5px; color: var(--text-dim);">Auto-Retry · buildAgnosticImage</span>
+            </div>
+            <h3 data-i18n="gpu.c3.t">Autopilot Provision &amp; Cloud-Agnostic Image Builder</h3>
+            <p data-i18n="gpu.c3.d">
+              Beat GPU InsufficientInstanceCapacity errors (20+ retries on a single AZ) with Autopilot Provision (declarative spread &amp; review-first), and build reusable CUDA/ROCm golden images across clouds via buildAgnosticImage.
+            </p>
+            <div class="gpu-pills">
+              <span class="tech-pill">Autopilot Provision</span>
+              <span class="tech-pill">buildAgnosticImage (CUDA/ROCm)</span>
+              <span class="tech-pill">AWS-Site VPN · 10/10 S3</span>
+            </div>
+          </article>
+
+          <article class="gpu-card">
+            <div class="gpu-card-top">
+              <span class="arch-badge amber" data-i18n="gpu.c4.b">AI Agents &amp; Sandbox</span>
+              <span class="mono" style="font-size: 11.5px; color: var(--text-dim);">MCP · HITL · Multi-Cloud Sandbox</span>
+            </div>
+            <h3 data-i18n="gpu.c4.t">3-Tier FinOps MCP Control &amp; Global Agent Sandboxes</h3>
+            <p data-i18n="gpu.c4.d">
+              Deploy Ray, Ollama/vLLM, or use multi-cloud VMs as isolated AI Agent sandboxes (persisting result.json, stdout.log &amp; artifacts to Object Storage) under 3-tier FinOps guardrails ($10/h create · $50/h concurrent · $100/h daily + HITL).
+            </p>
+            <div class="gpu-pills">
+              <span class="tech-pill">3-Tier Cap ($10 · $50 · $100/h)</span>
+              <span class="tech-pill">Agent Execution Sandboxes</span>
+              <span class="tech-pill">Ray · Ollama · vLLM</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="coverage-summary" style="margin-top: 20px;">
+          <a class="inspector-link" href="https://github.com/cloud-barista/cb-tumblebug/tree/main/scripts/usecases/llm" target="_blank" rel="noopener" data-i18n="gpu.link.llm">Explore Multi-Cloud LLM &amp; GPU Scripts ↗</a>
+          <a class="inspector-link" id="gpu-os-guide-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/feature_guide/openstack-type-csp-support.md" target="_blank" rel="noopener" data-i18n="gpu.link.os">OpenStack / Neocloud Support Guide ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 14-Resource × 10-CSP Official Coverage Matrix -->
+    <section id="coverage" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="cov.eyebrow">MULTI-CLOUD RESOURCE COVERAGE MATRIX</span>
+          <h2 data-i18n="cov.title">Transparent Resource &amp; Development Status Across 10 CSPs</h2>
+          <p data-i18n="cov.desc">
+            Full 14-resource × 10-CSP matrix spanning CPU/GPU compute, networking, VPN, storage, Kubernetes, and managed RDBMS, with honest engineering maturity levels (YES, Partial, WIP, TBD, NA).
+          </p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="pill-tabs" role="tablist" aria-label="Filter resource category">
+            <button type="button" class="pill-tab active" data-res-filter="all" data-i18n="cov.f.all">All 14 Resources</button>
+            <button type="button" class="pill-tab" data-res-filter="compute" data-i18n="cov.f.compute">Compute &amp; GPU (3)</button>
+            <button type="button" class="pill-tab" data-res-filter="network" data-i18n="cov.f.network">Network, VPN &amp; DNS (6)</button>
+            <button type="button" class="pill-tab" data-res-filter="storage" data-i18n="cov.f.storage">Storage (2)</button>
+            <button type="button" class="pill-tab" data-res-filter="platform" data-i18n="cov.f.platform">Kubernetes &amp; RDBMS (3)</button>
+          </div>
+          <span class="mono" style="font-size: 12px; color: var(--text-dim);" data-i18n="cov.note">Aligned with CB-Tumblebug README Support Matrix</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table matrix-table">
+            <thead>
+              <tr>
+                <th data-i18n="cov.h.res">Resource Type</th>
+                <th class="center">AWS</th>
+                <th class="center">Azure</th>
+                <th class="center">GCP</th>
+                <th class="center">Alibaba</th>
+                <th class="center">Tencent</th>
+                <th class="center">IBM</th>
+                <th class="center">NCP</th>
+                <th class="center">NHN</th>
+                <th class="center">KT</th>
+                <th class="center">OpenStack</th>
+              </tr>
+            </thead>
+            <tbody id="coverage-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="matrix-legend">
+          <span class="legend-item"><span class="status-pill status-yes">YES</span> <span data-i18n="cov.leg.yes">Supported</span></span>
+          <span class="legend-item"><span class="status-pill status-partial">Partial</span> <span data-i18n="cov.leg.partial">Subset / Region-dependent</span></span>
+          <span class="legend-item"><span class="status-pill status-wip">WIP</span> <span data-i18n="cov.leg.wip">Work in Progress</span></span>
+          <span class="legend-item"><span class="status-pill status-tbd">TBD</span> <span data-i18n="cov.leg.tbd">Planned / Under Evaluation</span></span>
+          <span class="legend-item"><span class="status-pill status-no">NA</span> <span data-i18n="cov.leg.na">Not Applicable / Unsupported by CSP</span></span>
+        </div>
+
+        <div class="dev-notice">
+          <div>
+            <strong data-i18n="cov.dev.label">Development Status &amp; Reference Note:</strong>
+            <span data-i18n="cov.dev.text">
+              Pre-1.0 active development (v0.14.1). Matrix is for reference only and regularly updated as CSP drivers and OpenTofu modules evolve. Managed Kubernetes support is actively progressing with limited features (VM-based Kubernetes works on all 10 CSPs).
+            </span>
+          </div>
+          <a href="https://docs.google.com/spreadsheets/d/1idBoaTxEMzuVACKUIMIE9OY1rPO-7yZ0y7Rs1dBG0og/edit?usp=sharing" target="_blank" rel="noopener" data-i18n="cov.dev.sheet">Live Support Matrix Sheet ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start Hub -->
+    <section id="quickstart" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="qs.eyebrow">DEVELOPER EXPERIENCE</span>
+          <h2 data-i18n="qs.title">From Zero to Multi-Cloud in Minutes</h2>
+          <p data-i18n="qs.desc">
+            Launch the full Cloud-Barista control plane on Kubernetes, provision multi-cloud VMs/K8s via REST or 1-click templates, or connect your AI agent through MCP.
+          </p>
+        </div>
+
+        <div class="code-hub">
+          <div class="code-tabs-bar">
+            <div class="code-tab-list" role="tablist">
+              <button type="button" class="code-tab active" data-code-tab="k8s" data-i18n="qs.t.k8s">1. Kubernetes / Helm</button>
+              <button type="button" class="code-tab" data-code-tab="api" data-i18n="qs.t.api">2. Multi-CSP REST API</button>
+              <button type="button" class="code-tab" data-code-tab="tpl" data-i18n="qs.t.tpl">3. 1-Click Templates</button>
+              <button type="button" class="code-tab" data-code-tab="mcp" data-i18n="qs.t.mcp">4. AI Agent (MCP)</button>
+            </div>
+            <button type="button" id="copyCodeBtn" class="copy-btn" data-i18n="qs.copy">Copy</button>
+          </div>
+
+          <pre class="code-panel active" data-code-panel="k8s"><code># 1. Clone CB-Tumblebug (includes Helm charts for CB-Tumblebug, CB-Spider, CB-MapUI, MC-Terrarium)
+git clone https://github.com/cloud-barista/cb-tumblebug.git && cd cb-tumblebug
+
+# 2. Deploy on Kubernetes (auto-creates kind if needed; interactive wizard enables Gateway HTTPS, MCP &amp; port-forwards by default)
+make k-up
+
+# 3. Register CSP credentials &amp; sync the live multi-cloud catalog (98.9k specs / 234.6k images)
+make k-init
+
+# 4. Open CB-MapUI &amp; Swagger UI (via default Envoy Gateway entrypoint; self-signed TLS on :8443)
+# CB-MapUI    : https://localhost:8443/              (or http://localhost:8080/)
+# Swagger API : https://localhost:8443/tumblebug/api (or http://localhost:8080/tumblebug/api)
+# All URLs    : make k-info                          (without Gateway: :1323/tumblebug/api &amp; :1324)</code></pre>
+
+          <pre class="code-panel" data-code-panel="api"><code># Provision a single logical Infra spanning AWS + GCP + Azure in one REST call
+# (Use https://localhost:8443 with -k for self-signed TLS, or http://localhost:8080 via Gateway)
+curl -sk -X POST "https://localhost:8443/tumblebug/ns/default/infraDynamic" \
+  -H "Content-Type: application/json" -u default:default \
+  -d '{
+    "name": "multi-cloud-ai-farm",
+    "nodeGroups": [
+      { "name": "aws-gpu",  "specId": "aws+ap-northeast-2+g6.xlarge",      "imageId": "aws+ap-northeast-2+ubuntu22.04",   "nodeGroupSize": "2" },
+      { "name": "gcp-gpu",  "specId": "gcp+asia-northeast3+g2-standard-4", "imageId": "gcp+asia-northeast3+ubuntu22.04", "nodeGroupSize": "2" },
+      { "name": "azure-ui", "specId": "azure+koreacentral+standard_b2s",   "imageId": "azure+koreacentral+ubuntu22.04",  "nodeGroupSize": "1" }
+    ]
+  }'</code></pre>
+
+          <pre class="code-panel" data-code-panel="tpl"><code># List built-in multi-cloud Infra templates loaded by make k-init (K8s, GPU, LLM, M-CMP, Global 10-CSP)
+curl -sk -u default:default "https://localhost:8443/tumblebug/ns/system/template/infra" | jq '.templates[].id'
+
+# Deploy with 1 API call using a template (includes NodeGroups, SG rules &amp; post-deploy scripts):
+curl -sk -X POST "https://localhost:8443/tumblebug/ns/default/infra/template/infra-usecase-k8s-ai" \
+  -H "Content-Type: application/json" -u default:default \
+  -d '{ "name": "k8s-ai-01" }'</code></pre>
+
+          <pre class="code-panel" data-code-panel="mcp"><code># 1. Mint a local JWT token (default make k-up enables agentgateway + strict JWT auth on /mcp)
+TOKEN=$(make -s k-mcp-token | grep -o 'eyJ[A-Za-z0-9_.-]*')
+
+# 2. Connect Claude Code (Streamable HTTP via Gateway; localhost HTTP avoids self-signed cert issues)
+claude mcp add --transport http cb-tumblebug http://localhost:8080/mcp \
+  --header "Authorization: Bearer $TOKEN"
+
+# 3. Example natural-language prompt (67 tools · 3-tier FinOps guardrails · etcd mutation log):
+# "Recommend the lowest-cost NVIDIA L4 specs on AWS &amp; GCP, run review_infra_dynamic_request,
+#  and deploy a 2-cloud GPU cluster with Open WebUI on Azure."</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Curated Documentation & Engineering Hub -->
+    <section id="docs" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="docs.eyebrow">ENGINEERING DOCUMENTATION HUB</span>
+          <h2 data-i18n="docs.title">Deep Feature Guides, Scale Benchmarks &amp; Architecture Docs</h2>
+          <p data-i18n="docs.desc">
+            Every capability is backed by bilingual English/Korean engineering guides and reproducible multi-cloud test reports directly inside the repository. Switching EN/KR automatically routes documentation links to the matching language.
+          </p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="pill-tabs" role="tablist" aria-label="Filter documentation category">
+            <button type="button" class="pill-tab active" data-doc-cat="features" data-i18n="docs.tab.feat">Feature Guides (22)</button>
+            <button type="button" class="pill-tab" data-doc-cat="testing" data-i18n="docs.tab.test">Multi-Cloud Testing (6)</button>
+            <button type="button" class="pill-tab" data-doc-cat="design" data-i18n="docs.tab.design">Design &amp; Use Cases (6)</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <a class="btn btn-sm btn-primary" href="https://cloud-barista.github.io/api/?url=https://raw.githubusercontent.com/cloud-barista/cb-tumblebug/main/src/interface/rest/docs/swagger.yaml" target="_blank" rel="noopener" data-i18n="docs.swagger">Live Swagger UI ↗</a>
+            <a class="btn btn-sm btn-ghost" href="https://github.com/cloud-barista/cb-tumblebug/tree/main/docs" target="_blank" rel="noopener" data-i18n="docs.browse">Browse All Docs on GitHub →</a>
+          </div>
+        </div>
+
+        <div class="docs-grid" id="docs-grid"></div>
+      </div>
+    </section>
+
+    <!-- Global Recognition, Conference Talks & 7-Year History -->
+    <section id="recognition" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="rec.eyebrow">GLOBAL RECOGNITION &amp; TRACK RECORD</span>
+          <h2 data-i18n="rec.title">7+ Years of Open Engineering &amp; Global Conference Talks</h2>
+          <p data-i18n="rec.desc">
+            Continuously developed in the open since June 2019 (11,732+ combined commits, 442+ release tags), Cloud-Barista shares real-world multi-cloud, Kubernetes, and MCP architecture lessons on global open-source stages.
+          </p>
+        </div>
+
+        <!-- Conference Talks -->
+        <div class="talks-grid">
+          <article class="talk-card">
+            <div class="talk-meta">
+              <span class="talk-event">Open Source Summit Korea 2026</span>
+              <span class="talk-badge" data-i18n="talk1.badge">Linux Foundation · Live Demo</span>
+            </div>
+            <h3 data-i18n="talk1.title">Clouds on Clouds: OpenStack and Kubernetes With Cloud-Barista</h3>
+            <div class="talk-speaker" data-i18n="talk1.speaker">Ph.D. Seokho Son · ETRI Special Fellow &amp; CNCF Ambassador</div>
+            <p data-i18n="talk1.desc">
+              Demonstrated a live 7-step nested cloud architecture: provisioning a Public Cloud Bare-Metal VM, deploying OpenStack via a single API call, registering the live OpenStack cloud back into Cloud-Barista at runtime, launching 3 OpenStack VMs, and bootstrapping Kubernetes + Headlamp + Open WebUI through a Bastion hop.
+            </p>
+            <div class="talk-highlights">
+              <div class="talk-hl">
+                <strong data-i18n="talk1.h1.t">3-Layer Abstraction</strong>
+                <span data-i18n="talk1.h1.d">OpenStack (VM) → K8s (Pod) → Cloud-Barista (Multi-Cloud)</span>
+              </div>
+              <div class="talk-hl">
+                <strong data-i18n="talk1.h2.t">Runtime Cloud Registration</strong>
+                <span data-i18n="talk1.h2.d">Dynamically onboard newly created OpenStack into CB-TB</span>
+              </div>
+            </div>
+            <div>
+              <a class="inspector-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/scripts/usecases/openstack/README.md" target="_blank" rel="noopener" data-i18n="talk1.link">Read OpenStack &amp; Nested Cloud Guide →</a>
+            </div>
+          </article>
+
+          <article class="talk-card">
+            <div class="talk-meta">
+              <span class="talk-event">MCP Dev Summit Seoul 2026</span>
+              <span class="talk-badge" data-i18n="talk2.badge">AI Infra · 6 Production Patterns</span>
+            </div>
+            <h3 data-i18n="talk2.title">Building and Taming an MCP Server for Multi-Cloud Vibe Computing</h3>
+            <div class="talk-speaker" data-i18n="talk2.speaker">Ph.D. Seokho Son · ETRI Special Fellow &amp; CNCF Ambassador</div>
+            <p data-i18n="talk2.desc">
+              Showcased a live multi-cloud GPU farm (4× NVIDIA L4 on AWS + 4× L4 on GCP + Open WebUI on Azure) deployed through MCP, detailing six production engineering guardrails that make AI-driven cloud provisioning safe and repeatable.
+            </p>
+            <div class="talk-highlights">
+              <div class="talk-hl">
+                <strong data-i18n="talk2.h1.t">FinOps &amp; Token Economy</strong>
+                <span data-i18n="talk2.h1.d">$10/h server cost cap; 88→67 tools; summary-by-default</span>
+              </div>
+              <div class="talk-hl">
+                <strong data-i18n="talk2.h2.t">Zero-Trust &amp; Replayability</strong>
+                <span data-i18n="talk2.h2.d">agentgateway.dev, RSA key redaction &amp; etcd mutation log</span>
+              </div>
+            </div>
+            <div>
+              <a class="inspector-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/src/interface/mcp/architecture.md" target="_blank" rel="noopener" data-i18n="talk2.link">Explore MCP Server Architecture →</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 2019 -> 2026 Evolution Timeline -->
+        <div class="timeline-grid">
+          <div class="timeline-card">
+            <div class="timeline-year">2019 · Genesis</div>
+            <h4 data-i18n="tl.1.t">Project Launch</h4>
+            <p data-i18n="tl.1.d">First commits in CB-Tumblebug (Jun 2019) &amp; CB-Spider (Sep 2019) under Apache-2.0. Initial v0.1 Americano release.</p>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-year">2020 – 2022 · Season 1</div>
+            <h4 data-i18n="tl.2.t">Coffee Releases (v0.2–v0.7)</h4>
+            <p data-i18n="tl.2.d">Cappuccino, Espresso, Café Mocha, Affogato, Café Latte &amp; Cortado. Core multi-cloud VM, NLB, and remote command engines matured.</p>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-year">2023 – 2025 · Season 2</div>
+            <h4 data-i18n="tl.3.t">Tea Releases &amp; 10 CSPs (v0.8–v0.13)</h4>
+            <p data-i18n="tl.3.d">Chamomile through Hibiscus. Expanded to 10 CSPs, Managed K8s, OpenTofu/MC-Terrarium, CB-MapUI, CM-Beetle &amp; live price/spec catalog.</p>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-year" data-stat="tl.latest">2026 · v0.14.1 (Jasmine)</div>
+            <h4 data-i18n="tl.4.t">10k-VM Scale, AIDC &amp; AI-Native</h4>
+            <p data-i18n="tl.4.d">10,000-VM lifecycle architecture, Object Storage &amp; K8s CSI, OTel/ntfy observability, Federated AIDC/GPU &amp; hardened MCP server.</p>
+          </div>
+        </div>
+
+        <div class="conf-archive-bar" id="conf-archive-bar"></div>
+      </div>
+    </section>
+
+    <!-- End-Users & Joint Research Organizations -->
+    <section id="adopters" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="adp.eyebrow">COMMUNITY MEMBERS &amp; JOINT R&amp;D ORGANIZATIONS</span>
+          <h2 data-i18n="adp.title">Multi-Organization Community Across Research, Cloud Vendors &amp; Industry</h2>
+          <p data-i18n="adp.desc">
+            Backed by 9 participating organizations spanning research institutes, commercial cloud/MSP enterprises, and cloud industry associations since 2019.
+          </p>
+        </div>
+
+        <div class="adopters-grid" id="adopters-grid"></div>
+
+        <div class="adopter-cta-bar">
+          <p data-i18n="adp.cta.text">
+            Running CB-Tumblebug or CB-Spider in production, research, or a multi-cloud platform? Join our public adopters list.
+          </p>
+          <a class="btn btn-sm btn-primary" href="https://github.com/cloud-barista/cb-tumblebug/issues/new" target="_blank" rel="noopener" data-i18n="adp.cta.btn">Add Your Organization →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M5 15.5C5 12.46 7.46 10 10.5 10H14.5C17.26 10 19.5 12.24 19.5 15C19.5 17.76 17.26 20 14.5 20H9.5C7.01 20 5 17.99 5 15.5Z" stroke="#38bdf8" stroke-width="1.8" />
+                <circle cx="12" cy="15" r="2" fill="#34d399" />
+              </svg>
+            </div>
+            <div class="brand-stack">
+              <span class="brand-name">Cloud-Barista</span>
+              <span class="brand-sub" data-i18n="foot.sub">Open Multi-Cloud Community</span>
+            </div>
+          </a>
+          <p data-i18n="foot.desc">
+            Open-source multi-cloud infrastructure framework (CB-Tumblebug &amp; CB-Spider) licensed under Apache-2.0. Built in the open since 2019.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="foot.c1">Core &amp; Ecosystem</h4>
+          <ul>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug" target="_blank" rel="noopener">CB-Tumblebug (Orchestrator)</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-spider" target="_blank" rel="noopener">CB-Spider (Cloud Driver)</a></li>
+            <li><a href="https://github.com/cloud-barista/mc-terrarium" target="_blank" rel="noopener">MC-Terrarium (OpenTofu)</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-mapui" target="_blank" rel="noopener">CB-MapUI</a></li>
+            <li><a href="https://github.com/cloud-barista/cm-beetle" target="_blank" rel="noopener">CM-Beetle (Migration)</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="foot.c2">Documentation &amp; API</h4>
+          <ul>
+            <li><a href="https://cloud-barista.github.io/api/?url=https://raw.githubusercontent.com/cloud-barista/cb-tumblebug/main/src/interface/rest/docs/swagger.yaml" target="_blank" rel="noopener" data-i18n="foot.d0">Live Swagger / OpenAPI UI</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/tree/main/docs/feature_guide" target="_blank" rel="noopener" data-i18n="foot.d1">Feature Guides</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/tree/main/docs/testing" target="_blank" rel="noopener" data-i18n="foot.d2">Multi-Cloud Benchmarks</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/blob/main/src/interface/mcp/README.md" target="_blank" rel="noopener" data-i18n="foot.d3">MCP Server Guide</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/releases" target="_blank" rel="noopener" data-i18n="foot.d4">Releases (v0.14.1)</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="foot.c3">CB-Tumblebug Channels</h4>
+          <ul>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/discussions" target="_blank" rel="noopener">GitHub Discussions</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/issues" target="_blank" rel="noopener">GitHub Issues</a></li>
+            <li><a href="https://cloud-barista.slack.com/archives/CJQ7575PU" target="_blank" rel="noopener">Slack (#sig-tb)</a></li>
+            <li><a href="https://github.com/cloud-barista/cb-tumblebug/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing &amp; Apache-2.0</a></li>
+            <li><a href="mailto:contact-to-cloud-barista@googlegroups.com" data-i18n="foot.parent">Parent Community Mailing List</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span data-stat="foot.copy">© 2019–2026 Cloud-Barista Community Contributors. Apache License 2.0.</span>
+        <span class="mono" data-stat="foot.versions">CB-Tumblebug v0.14.1 · CB-Spider v0.14.1</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

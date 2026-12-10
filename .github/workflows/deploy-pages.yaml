@@ -1,0 +1,58 @@
+name: Deploy Website to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "website/**"
+      - "assets/**"
+      - "docs/**"
+      - "deployments/helm/cb-tumblebug/values.yaml"
+      - "src/interface/rest/docs/swagger.yaml"
+      - "src/interface/mcp/tb-mcp.py"
+      - "scripts/misc/generate-website-stats.py"
+      - ".github/workflows/deploy-pages.yaml"
+  release:
+    types: [published]
+  schedule:
+    # Weekly refresh every Monday at 03:00 UTC to keep commit/tag/release stats current
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for commit/tag stats)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate live website stats (website/stats.json)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/misc/generate-website-stats.py
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./website"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
