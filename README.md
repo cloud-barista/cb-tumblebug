@@ -1,6 +1,6 @@
 # Cloud-Barista 👋
 
-# <img src="docs/artwork/cb-tumblebug-icon-darkbg.svg" alt="CB-Tumblebug Logo" width="42" align="absmiddle" /> CB-Tumblebug (Multi-Cloud Infra Management)
+# <img src="docs/artwork/cb-tumblebug-icon-color.svg" alt="CB-Tumblebug Logo" width="42" align="absmiddle" /> CB-Tumblebug, Multi-Cloud Infra Orchestrator
 
 [![Go Report Card](https://goreportcard.com/badge/github.com/cloud-barista/cb-tumblebug)](https://goreportcard.com/report/github.com/cloud-barista/cb-tumblebug)
 [![Top Language](https://img.shields.io/github/languages/top/cloud-barista/cb-tumblebug)](https://github.com/cloud-barista/cb-tumblebug/search?l=go)
