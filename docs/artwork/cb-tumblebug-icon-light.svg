@@ -12,6 +12,10 @@
       <stop offset="0%" stop-color="#818CF8" />
       <stop offset="100%" stop-color="#4F46E5" />
     </linearGradient>
+    <linearGradient id="tb-cloud-color" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
     <linearGradient id="tb-die-top" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#22D3EE" />
       <stop offset="55%" stop-color="#06B6D4" />
@@ -39,37 +43,37 @@
   <!-- Dual-Layer 3D Stacked AI Silicon Chip -->
   <g id="stacked-ai-silicon">
     <!-- Lower Layer: Substrate Pins -->
-    <polygon points="200.07,315.54 208.57,319.79 187.57,330.29 179.07,326.04" fill="#818CF8" />
-    <polygon points="179.07,326.04 187.57,330.29 187.57,336.79 179.07,332.54" fill="#6366F1" />
-    <polygon points="208.57,319.79 187.57,330.29 187.57,336.79 208.57,326.29" fill="#4338CA" />
-    <polygon points="311.93,315.54 303.43,319.79 324.43,330.29 332.93,326.04" fill="#818CF8" />
-    <polygon points="332.93,326.04 324.43,330.29 324.43,336.79 332.93,332.54" fill="#4F46E5" />
-    <polygon points="303.43,319.79 324.43,330.29 324.43,336.79 303.43,326.29" fill="#3730A3" />
-    <polygon points="217.75,324.38 226.25,328.62 205.25,339.12 196.75,334.88" fill="#818CF8" />
-    <polygon points="196.75,334.88 205.25,339.12 205.25,345.62 196.75,341.38" fill="#6366F1" />
-    <polygon points="226.25,328.62 205.25,339.12 205.25,345.62 226.25,335.12" fill="#4338CA" />
-    <polygon points="294.25,324.38 285.75,328.62 306.75,339.12 315.25,334.88" fill="#818CF8" />
-    <polygon points="315.25,334.88 306.75,339.12 306.75,345.62 315.25,341.38" fill="#4F46E5" />
-    <polygon points="285.75,328.62 306.75,339.12 306.75,345.62 285.75,335.12" fill="#3730A3" />
-    <polygon points="235.43,333.21 243.93,337.46 222.93,347.96 214.43,343.71" fill="#818CF8" />
-    <polygon points="214.43,343.71 222.93,347.96 222.93,354.46 214.43,350.21" fill="#6366F1" />
-    <polygon points="243.93,337.46 222.93,347.96 222.93,354.46 243.93,343.96" fill="#4338CA" />
-    <polygon points="276.57,333.21 268.07,337.46 289.07,347.96 297.57,343.71" fill="#818CF8" />
-    <polygon points="297.57,343.71 289.07,347.96 289.07,354.46 297.57,350.21" fill="#4F46E5" />
-    <polygon points="268.07,337.46 289.07,347.96 289.07,354.46 268.07,343.96" fill="#3730A3" />
+    <polygon points="178.82,325.91 187.82,330.41 187.82,337.41 178.82,332.91" fill="#6366F1" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="208.82,319.91 187.82,330.41 187.82,337.41 208.82,326.91" fill="#4338CA" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="199.82,315.41 208.82,319.91 187.82,330.41 178.82,325.91" fill="#A5B4FC" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="333.18,325.91 324.18,330.41 324.18,337.41 333.18,332.91" fill="#4F46E5" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="303.18,319.91 324.18,330.41 324.18,337.41 303.18,326.91" fill="#3730A3" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="312.18,315.41 303.18,319.91 324.18,330.41 333.18,325.91" fill="#A5B4FC" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="196.50,334.75 205.50,339.25 205.50,346.25 196.50,341.75" fill="#6366F1" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="226.50,328.75 205.50,339.25 205.50,346.25 226.50,335.75" fill="#4338CA" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="217.50,324.25 226.50,328.75 205.50,339.25 196.50,334.75" fill="#A5B4FC" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="315.50,334.75 306.50,339.25 306.50,346.25 315.50,341.75" fill="#4F46E5" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="285.50,328.75 306.50,339.25 306.50,346.25 285.50,335.75" fill="#3730A3" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="294.50,324.25 285.50,328.75 306.50,339.25 315.50,334.75" fill="#A5B4FC" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="214.18,343.59 223.18,348.09 223.18,355.09 214.18,350.59" fill="#6366F1" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="244.18,337.59 223.18,348.09 223.18,355.09 244.18,344.59" fill="#4338CA" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="235.18,333.09 244.18,337.59 223.18,348.09 214.18,343.59" fill="#A5B4FC" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="297.82,343.59 288.82,348.09 288.82,355.09 297.82,350.59" fill="#4F46E5" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="267.82,337.59 288.82,348.09 288.82,355.09 267.82,344.59" fill="#3730A3" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="276.82,333.09 267.82,337.59 288.82,348.09 297.82,343.59" fill="#A5B4FC" stroke="#0F172A" stroke-width="3" stroke-linejoin="round" />
     <!-- Lower Layer: Indigo Substrate Base -->
-    <polygon points="188.00,304.00 256.00,338.00 256.00,352.00 188.00,318.00" fill="#4F46E5" />
-    <polygon points="256.00,338.00 324.00,304.00 324.00,318.00 256.00,352.00" fill="#4338CA" />
-    <polygon points="256.00,270.00 324.00,304.00 256.00,338.00 188.00,304.00" fill="url(#tb-sub-top)" />
-    <polygon points="256.00,279.00 302.00,302.00 256.00,325.00 210.00,302.00" fill="#312E81" />
+    <polygon points="188.00,304.00 256.00,338.00 256.00,352.00 188.00,318.00" fill="#4F46E5" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
+    <polygon points="256.00,338.00 324.00,304.00 324.00,318.00 256.00,352.00" fill="#4338CA" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
+    <polygon points="256.00,270.00 324.00,304.00 256.00,338.00 188.00,304.00" fill="url(#tb-sub-top)" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
+    <polygon points="256.00,279.00 302.00,302.00 256.00,325.00 210.00,302.00" fill="#1E1B4B" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round" />
 
     <!-- Upper Layer: Cyan-Emerald Silicon Die -->
-    <polygon points="200.00,266.00 256.00,294.00 256.00,309.00 200.00,281.00" fill="#0891B2" />
-    <polygon points="256.00,294.00 312.00,266.00 312.00,281.00 256.00,309.00" fill="#10B981" />
-    <polygon points="256.00,238.00 312.00,266.00 256.00,294.00 200.00,266.00" fill="url(#tb-die-top)" />
+    <polygon points="200.00,266.00 256.00,294.00 256.00,309.00 200.00,281.00" fill="#0891B2" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
+    <polygon points="256.00,294.00 312.00,266.00 312.00,281.00 256.00,309.00" fill="#10B981" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
+    <polygon points="256.00,238.00 312.00,266.00 256.00,294.00 200.00,266.00" fill="url(#tb-die-top)" stroke="#0F172A" stroke-width="5" stroke-linejoin="round" />
 
     <!-- Recessed Central Compute Core -->
-    <polygon points="256.00,251.00 286.00,266.00 256.00,281.00 226.00,266.00" fill="url(#tb-core-top)" />
+    <polygon points="256.00,251.00 286.00,266.00 256.00,281.00 226.00,266.00" fill="url(#tb-core-top)" stroke="#0E7490" stroke-width="4" stroke-linejoin="round" />
     <polygon points="256.00,251.00 286.00,266.00 280.00,268.00 256.00,256.00" fill="#0E7490" opacity="0.40" />
     <polygon points="256.00,251.00 226.00,266.00 232.00,268.00 256.00,256.00" fill="#0E7490" opacity="0.55" />
   </g>
