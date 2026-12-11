@@ -30,6 +30,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'cloud-barista/cb-tumblebug'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (full history for commit/tag stats)
@@ -51,6 +52,7 @@ jobs:
           path: "./website"
 
   deploy:
+    if: github.repository == 'cloud-barista/cb-tumblebug'
     needs: build
     environment:
       name: github-pages
