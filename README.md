@@ -1,3 +1,13 @@
+<p align="center">
+  <a href="https://cloud-barista.github.io/cb-tumblebug/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/artwork/cb-tumblebug-icon-color.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="docs/artwork/cb-tumblebug-icon-light.svg" />
+      <img alt="CB-Tumblebug Logo" src="docs/artwork/cb-tumblebug-icon-light.svg" width="128" />
+    </picture>
+  </a>
+</p>
+
 # Cloud-Barista 👋
 
 # CB-Tumblebug (Multi-Cloud Infra Management)
@@ -849,6 +859,16 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
 ---
+
+## Community, Governance & Security
+
+- **Website**: [https://cloud-barista.github.io/cb-tumblebug/](https://cloud-barista.github.io/cb-tumblebug/)
+- **Contributing**: See [CONTRIBUTING.md](./CONTRIBUTING.md) (Apache-2.0 license, DCO `Signed-off-by` required)
+- **Code of Conduct**: CB-Tumblebug adopts the [CNCF Code of Conduct](./CODE_OF_CONDUCT.md)
+- **Security Policy**: Report vulnerabilities privately via [SECURITY.md](./SECURITY.md)
+- **Maintainers & Governance**: See [MAINTAINERS.md](./MAINTAINERS.md) and [GOVERNANCE.md](./GOVERNANCE.md)
+- **Roadmap & Adopters**: See [ROADMAP.md](./ROADMAP.md) and [ADOPTERS.md](./ADOPTERS.md)
+- **Artwork & Brand Assets**: See [docs/artwork/](./docs/artwork/README.md)
 
 ---
 
