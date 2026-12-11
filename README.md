@@ -1,16 +1,6 @@
-<p align="center">
-  <a href="https://cloud-barista.github.io/cb-tumblebug/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/artwork/cb-tumblebug-icon-color.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/artwork/cb-tumblebug-icon-light.svg" />
-      <img alt="CB-Tumblebug Logo" src="docs/artwork/cb-tumblebug-icon-light.svg" width="128" />
-    </picture>
-  </a>
-</p>
-
 # Cloud-Barista 👋
 
-# CB-Tumblebug (Multi-Cloud Infra Management)
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/artwork/cb-tumblebug-icon-color.svg" /><source media="(prefers-color-scheme: light)" srcset="docs/artwork/cb-tumblebug-icon-light.svg" /><img alt="CB-Tumblebug Logo" src="docs/artwork/cb-tumblebug-icon-light.svg" width="42" align="absmiddle" /></picture> CB-Tumblebug (Multi-Cloud Infra Management)
 
 [![Go Report Card](https://goreportcard.com/badge/github.com/cloud-barista/cb-tumblebug)](https://goreportcard.com/report/github.com/cloud-barista/cb-tumblebug)
 [![Top Language](https://img.shields.io/github/languages/top/cloud-barista/cb-tumblebug)](https://github.com/cloud-barista/cb-tumblebug/search?l=go)
