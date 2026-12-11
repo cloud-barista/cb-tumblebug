@@ -121,13 +121,19 @@ a {
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.25));
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.brand-mark img {
+  width: 38px;
+  height: 38px;
+  display: block;
 }
 
 .brand-stack {

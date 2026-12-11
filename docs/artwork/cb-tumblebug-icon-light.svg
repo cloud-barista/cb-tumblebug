@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="CB-Tumblebug Logo">
+  <defs>
+    <linearGradient id="tb-cyan" x1="15%" y1="12%" x2="80%" y2="55%">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="tb-emerald" x1="65%" y1="15%" x2="55%" y2="90%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="tb-indigo" x1="15%" y1="55%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+    <linearGradient id="tb-die-top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="55%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#14B8A6" />
+    </linearGradient>
+    <linearGradient id="tb-core-top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5F3FC" />
+      <stop offset="100%" stop-color="#5EEAD4" />
+    </linearGradient>
+    <linearGradient id="tb-sub-top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <mask id="tb-cloud-cutout">
+      <rect x="0" y="0" width="512" height="512" fill="#FFFFFF" />
+      <polygon points="256.00,219.00 326.00,258.00 326.00,286.00 256.00,322.00 186.00,286.00 186.00,258.00" fill="#000000" stroke="#000000" stroke-width="4" stroke-linejoin="round" />
+    </mask>
+  </defs>
+  <!-- Outer 3-Ribbon Swirling Orbit -->
+  <g id="orbit-ribbons">
+    <path d="M 72.35,353.65 C 28.03,270.31 42.18,175.66 108.92,108.92 C 209.30,14.20 336.94,80.69 366.78,149.02 C 313.64,88.24 223.92,80.56 158.73,131.49 C 89.19,185.82 61.22,277.34 72.35,353.65 Z" fill="url(#tb-cyan)" />
+    <path d="M 263.26,48.13 C 357.59,51.42 432.48,110.99 456.91,202.17 C 488.75,336.45 367.35,413.75 293.26,405.43 C 372.46,389.80 423.98,315.93 412.46,234.01 C 400.18,146.63 334.91,76.64 263.26,48.13 Z" fill="url(#tb-emerald)" />
+    <path d="M 432.39,366.22 C 382.38,446.27 293.34,481.34 202.17,456.91 C 69.95,417.34 63.71,273.56 107.97,213.55 C 81.89,289.96 120.11,371.50 196.81,402.50 C 278.63,435.55 371.87,414.02 432.39,366.22 Z" fill="url(#tb-indigo)" />
+  </g>
+
+  <!-- Cloud Silhouette with True Transparent Knockout Notch -->
+  <g id="cloud-core" mask="url(#tb-cloud-cutout)" fill="#1E293B">
+    <circle cx="182" cy="229" r="37" />
+    <circle cx="212" cy="193" r="39" />
+    <circle cx="268" cy="185" r="53" />
+    <circle cx="326" cy="225" r="41" />
+    <rect x="182" y="214" width="144" height="52" />
+  </g>
+
+  <!-- Dual-Layer 3D Stacked AI Silicon Chip -->
+  <g id="stacked-ai-silicon">
+    <!-- Lower Layer: Substrate Pins -->
+    <polygon points="199.07,321.04 209.57,326.29 190.57,335.79 180.07,330.54" fill="#818CF8" />
+    <polygon points="180.07,330.54 190.57,335.79 190.57,342.79 180.07,337.54" fill="#6366F1" />
+    <polygon points="209.57,326.29 190.57,335.79 190.57,342.79 209.57,333.29" fill="#4338CA" />
+    <polygon points="312.93,321.04 302.43,326.29 321.43,335.79 331.93,330.54" fill="#818CF8" />
+    <polygon points="331.93,330.54 321.43,335.79 321.43,342.79 331.93,337.54" fill="#4F46E5" />
+    <polygon points="302.43,326.29 321.43,335.79 321.43,342.79 302.43,333.29" fill="#3730A3" />
+    <polygon points="216.75,329.88 227.25,335.12 208.25,344.62 197.75,339.38" fill="#818CF8" />
+    <polygon points="197.75,339.38 208.25,344.62 208.25,351.62 197.75,346.38" fill="#6366F1" />
+    <polygon points="227.25,335.12 208.25,344.62 208.25,351.62 227.25,342.12" fill="#4338CA" />
+    <polygon points="295.25,329.88 284.75,335.12 303.75,344.62 314.25,339.38" fill="#818CF8" />
+    <polygon points="314.25,339.38 303.75,344.62 303.75,351.62 314.25,346.38" fill="#4F46E5" />
+    <polygon points="284.75,335.12 303.75,344.62 303.75,351.62 284.75,342.12" fill="#3730A3" />
+    <polygon points="234.43,338.71 244.93,343.96 225.93,353.46 215.43,348.21" fill="#818CF8" />
+    <polygon points="215.43,348.21 225.93,353.46 225.93,360.46 215.43,355.21" fill="#6366F1" />
+    <polygon points="244.93,343.96 225.93,353.46 225.93,360.46 244.93,350.96" fill="#4338CA" />
+    <polygon points="277.57,338.71 267.07,343.96 286.07,353.46 296.57,348.21" fill="#818CF8" />
+    <polygon points="296.57,348.21 286.07,353.46 286.07,360.46 296.57,355.21" fill="#4F46E5" />
+    <polygon points="267.07,343.96 286.07,353.46 286.07,360.46 267.07,350.96" fill="#3730A3" />
+    <!-- Lower Layer: Indigo Substrate Base -->
+    <polygon points="188.00,310.00 256.00,344.00 256.00,359.00 188.00,325.00" fill="#4F46E5" />
+    <polygon points="256.00,344.00 324.00,310.00 324.00,325.00 256.00,359.00" fill="#4338CA" />
+    <polygon points="256.00,276.00 324.00,310.00 256.00,344.00 188.00,310.00" fill="url(#tb-sub-top)" />
+    <polygon points="256.00,284.00 300.00,306.00 256.00,328.00 212.00,306.00" fill="#3730A3" opacity="0.55" />
+
+    <!-- Upper Layer: Cyan-Emerald Silicon Die -->
+    <polygon points="200.00,260.00 256.00,288.00 256.00,304.00 200.00,276.00" fill="#0891B2" />
+    <polygon points="256.00,288.00 312.00,260.00 312.00,276.00 256.00,304.00" fill="#10B981" />
+    <polygon points="256.00,232.00 312.00,260.00 256.00,288.00 200.00,260.00" fill="url(#tb-die-top)" />
+
+    <!-- Recessed Central Compute Core -->
+    <polygon points="256.00,246.50 283.00,260.00 256.00,273.50 229.00,260.00" fill="url(#tb-core-top)" />
+    <polygon points="256.00,246.50 283.00,260.00 279.00,261.20 256.00,249.70" fill="#0E7490" opacity="0.32" />
+    <polygon points="256.00,246.50 229.00,260.00 233.00,261.20 256.00,249.70" fill="#0E7490" opacity="0.45" />
+  </g>
+</svg>
