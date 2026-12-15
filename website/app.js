@@ -431,12 +431,14 @@
       "tl.4.t": "10k-VM Scale, AIDC & AI-Native",
       "tl.4.d": "10,000-VM lifecycle architecture, Object Storage & K8s CSI, OTel/ntfy observability, Federated AIDC/GPU & hardened MCP server.",
 
-      "adp.eyebrow": "COMMUNITY MEMBERS & JOINT R&D ORGANIZATIONS",
-      "adp.title": "Multi-Organization Community Across Research, Cloud Vendors & Industry",
+      "adp.eyebrow": "ADOPTION & JOINT R&D",
+      "adp.title": "Adopters and R&D Collaborators",
       "adp.desc":
-        "Backed by 9 participating organizations spanning research institutes, commercial cloud/MSP enterprises, and cloud industry associations since 2019.",
+        "Organizations that have applied CB-Tumblebug to their own platforms, services, or use cases, and organizations that have taken part in its joint research and development.",
+      "adp.group.adopters": "Adopters",
+      "adp.group.collab": "R&D Collaborators",
       "adp.cta.text":
-        "Running CB-Tumblebug or CB-Spider in production, research, or a multi-cloud platform? Join our public adopters list.",
+        "Using CB-Tumblebug in production, research, or your own platform? Add your organization to the adopters list.",
       "adp.cta.btn": "Add Your Organization →",
 
       "foot.sub": "Open Multi-Cloud Community",
@@ -460,7 +462,7 @@
       "nav.cn": "클라우드 네이티브",
       "nav.coverage": "지원 현황",
       "nav.docs": "기술 문서",
-      "nav.adopters": "참여 기관",
+      "nav.adopters": "활용 기관",
 
       "hero.badge": "2019년부터 오픈소스 개발 · Apache-2.0 · 릴리스 {{tbVersion}}",
       "hero.title1": "통합 멀티클라우드",
@@ -698,13 +700,15 @@
       "tl.4.t": "10k VM 스케일 · AIDC · AI 네이티브",
       "tl.4.d": "10,000 VM 라이프사이클 아키텍처, Object Storage 및 K8s CSI, OTel/ntfy 관측성, 분산 AIDC/GPU 및 프로덕션 MCP 서버 구현.",
 
-      "adp.eyebrow": "커뮤니티 참여 및 공동 연구기관",
-      "adp.title": "연구기관·클라우드 기업·산업협회가 함께하는 다기관 커뮤니티",
+      "adp.eyebrow": "활용 및 공동 연구",
+      "adp.title": "활용 기관 및 공동 연구 기관",
       "adp.desc":
-        "2019년부터 연구기관, 상용 클라우드·MSP 기업, 클라우드 산업협회 등 9개 공식 참여 기관이 Cloud-Barista 생태계와 공동 연구개발에 함께하고 있습니다.",
+        "CB-Tumblebug을 자사 플랫폼, 서비스, 활용 사례에 적용한 기관과 공동 연구개발에 참여한 기관입니다.",
+      "adp.group.adopters": "활용 기관",
+      "adp.group.collab": "공동 연구 기관",
       "adp.cta.text":
-        "프로덕션, 연구, 또는 멀티클라우드 플랫폼에서 CB-Tumblebug나 CB-Spider를 운영 중이신가요? 공개 도입 기관 목록에 함께해 주세요.",
-      "adp.cta.btn": "도입 기관 등록 요청 →",
+        "프로덕션, 연구, 자체 플랫폼에서 CB-Tumblebug을 활용하고 계신가요? 활용 기관 목록에 추가해 주세요.",
+      "adp.cta.btn": "활용 기관 추가하기 →",
 
       "foot.sub": "오픈 멀티클라우드 커뮤니티",
       "foot.desc":
@@ -1526,102 +1530,29 @@
   };
 
   /* =========================================================================
-   * 5. Community Members & Joint R&D Organizations (Easy to customize!)
-   *    Aligned with the 9 official Cloud-Barista Community Members.
-   *    Add, rename, or reorder entries here to keep ADOPTERS in sync.
+   * 5. Adopters & R&D Collaborators (Easy to customize!)
+   *    Same organizations and order as ADOPTERS.md.
    * ========================================================================= */
   const ADOPTERS = [
-    {
-      monogram: "ETRI",
-      name: "ETRI",
-      url: "https://etri.re.kr",
-      lead: true,
-      role: { en: "Lead Research Institute", ko: "주관 연구기관" },
-      desc: {
-        en: "Electronics and Telecommunications Research Institute: Core architecture lead and maintainer of CB-Tumblebug and CB-Spider since 2019.",
-        ko: "한국전자통신연구원: 2019년부터 CB-Tumblebug 및 CB-Spider 핵심 아키텍처와 개발을 주도하는 주관 연구기관입니다."
-      }
-    },
-    {
-      monogram: "MZC",
-      name: "MegazoneCloud",
-      url: "https://www.megazone.com",
-      role: { en: "Cloud MSP · Joint R&D", ko: "클라우드 MSP · 공동 연구" },
-      desc: {
-        en: "Enterprise multi-cloud MSP collaborating on multi-cloud migration, operations, and commercial platform adoption atop CB-Tumblebug.",
-        ko: "CB-Tumblebug 기반 멀티클라우드 마이그레이션, 엔터프라이즈 운영 및 상용 플랫폼 적용을 공동 연구합니다."
-      }
-    },
-    {
-      monogram: "INO",
-      name: "Innogrid",
-      url: "https://www.innogrid.com",
-      role: { en: "Hybrid Cloud · Joint R&D", ko: "하이브리드 클라우드 · 공동 연구" },
-      desc: {
-        en: "Hybrid and private cloud platform provider integrating OpenStack and multi-cloud management capabilities with Cloud-Barista.",
-        ko: "OpenStack 프라이빗 클라우드와 멀티클라우드 통합 관리 기술을 Cloud-Barista와 연계·공동 연구합니다."
-      }
-    },
-    {
-      monogram: "OPS",
-      name: "OpsNow",
-      url: "https://www.opsnow.com",
-      role: { en: "Multi-Cloud FinOps · Joint R&D", ko: "멀티클라우드 FinOps · 공동 연구" },
-      desc: {
-        en: "Multi-cloud management and FinOps specialist co-developing cost optimization, asset analytics, and governance atop CB-Tumblebug.",
-        ko: "CB-Tumblebug 기반 멀티클라우드 비용 최적화(FinOps), 자산 분석 및 거버넌스 기술을 공동 개발합니다."
-      }
-    },
-    {
-      monogram: "BSP",
-      name: "Bespin Global",
-      url: "https://www.bespinglobal.com",
-      role: { en: "Cloud MSP & AI · Joint R&D", ko: "클라우드 MSP·AI · 공동 연구" },
-      desc: {
-        en: "Global cloud MSP and AI delivery partner collaborating on enterprise multi-cloud operations and M-CMP platform integration.",
-        ko: "글로벌 클라우드 MSP·AI 전문 기업으로 엔터프라이즈 멀티클라우드 운영 및 M-CMP 플랫폼 연동을 공동 연구합니다."
-      }
-    },
-    {
-      monogram: "NMU",
-      name: "NamuTech",
-      url: "https://www.namutech.co.kr",
-      role: { en: "Cloud-Native & K8s · Joint R&D", ko: "클라우드 네이티브·K8s · 공동 연구" },
-      desc: {
-        en: "Cloud-native platform provider (Cocktail Cloud / NamuTech) advancing Kubernetes cluster orchestration and multi-cloud observability with CB-Tumblebug.",
-        ko: "클라우드 네이티브 플랫폼 기업(나무기술)으로 CB-Tumblebug 기반 Kubernetes 오케스트레이션 및 관측성을 공동 연구합니다."
-      }
-    },
-    {
-      monogram: "KACI",
-      name: "KACI",
-      url: "https://kcloud.or.kr",
-      role: { en: "Cloud Industry Association", ko: "한국클라우드산업협회" },
-      desc: {
-        en: "Korea Association of Cloud Industry: Fosters industry-wide open-source cloud adoption and multi-cloud ecosystem collaboration.",
-        ko: "한국클라우드산업협회: 국내 클라우드 산업계 전반의 오픈소스 확산 및 멀티클라우드 생태계 협력을 지원합니다."
-      }
-    },
-    {
-      monogram: "MCQ",
-      name: "MyCQ",
-      url: "http://mycqsystems.com",
-      role: { en: "Technology Partner", ko: "기술 파트너 · 공동 연구" },
-      desc: {
-        en: "Cloud software engineering partner participating in Cloud-Barista community development and multi-cloud tooling.",
-        ko: "Cloud-Barista 커뮤니티 개발 및 멀티클라우드 소프트웨어 도구 고도화에 참여하는 기술 파트너입니다."
-      }
-    },
-    {
-      monogram: "OUR",
-      name: "OurTech",
-      url: "",
-      role: { en: "Technology Partner", ko: "기술 파트너 · 공동 연구" },
-      desc: {
-        en: "Cloud infrastructure and platform partner collaborating on Cloud-Barista ecosystem validation and adoption.",
-        ko: "클라우드 인프라·플랫폼 파트너로 Cloud-Barista 생태계 검증 및 도입 확산에 협력합니다."
-      }
-    }
+    { name: "MegazoneCloud", url: "https://www.megazone.com/us" },
+    { name: "OpsNow", url: "https://www.opsnow.com/en" },
+    { name: "Twolinecloud", url: "https://twolinecloud.com/en" },
+    { name: "Innogrid", url: "https://www.innogrid.com" },
+    { name: "Cloudike", url: "https://cloudike.kr" }
+  ];
+
+  const RND_COLLABORATORS = [
+    { name: "ETRI", url: "https://www.etri.re.kr/eng/main/main.etri" },
+    { name: "MegazoneCloud", url: "https://www.megazone.com/us" },
+    { name: "Bespin Global", url: "https://bespinglobal.us" },
+    { name: "OpsNow", url: "https://www.opsnow.com/en" },
+    { name: "NAMU AX", url: "https://www.namuax.com/en" },
+    { name: "ZConverter", url: "https://www.zconverter.com" },
+    { name: "Kyung Hee University", url: "https://www.khu.ac.kr/eng/user/main/view.do" },
+    { name: "Innogrid", url: "https://www.innogrid.com" },
+    { name: "STRATO", url: "https://www.strato.co.kr" },
+    { name: "KACI", url: "https://kcloud.or.kr" },
+    { name: "MyCQ", url: "http://mycqsystems.com" }
   ];
 
   /* =========================================================================
@@ -2106,21 +2037,22 @@
   }
 
   function renderAdopters() {
-    const grid = document.getElementById("adopters-grid");
+    renderOrgCards("adopters-grid", ADOPTERS);
+    renderOrgCards("collaborators-grid", RND_COLLABORATORS);
+  }
+
+  function renderOrgCards(gridId, orgs) {
+    const grid = document.getElementById(gridId);
     if (!grid) return;
 
-    grid.innerHTML = ADOPTERS.map((org) => {
+    grid.innerHTML = orgs.map((org) => {
       const titleHtml = org.url
         ? `<a class="adopter-link" href="${org.url}" target="_blank" rel="noopener">${org.name} ↗</a>`
         : org.name;
       return `
-      <article class="adopter-card${org.lead ? " lead" : ""}">
-        <div class="adopter-top">
-          <div class="adopter-monogram">${org.monogram}</div>
-          <span class="adopter-role">${org.role[currentLang]}</span>
-        </div>
+      <article class="adopter-card">
+        <div class="adopter-monogram">${org.name.charAt(0)}</div>
         <h3>${titleHtml}</h3>
-        <p>${org.desc[currentLang]}</p>
       </article>`;
     }).join("");
   }
