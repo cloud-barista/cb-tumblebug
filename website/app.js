@@ -190,8 +190,8 @@
       "nav.demos": "Use Cases",
       "nav.arch": "Architecture",
       "nav.catalog": "Asset Catalog",
-      "nav.cn": "Cloud Native",
-      "nav.coverage": "Coverage",
+      "nav.cn": "Ecosystem",
+      "nav.coverage": "Capabilities",
       "nav.docs": "Docs",
       "nav.adopters": "Adopters",
 
@@ -265,10 +265,10 @@
       "cat.v.price": "3. Cross-Cloud Price Benchmark",
       "cat.v.images": "4. OS Images & Latency",
 
-      "cn.eyebrow": "KUBERNETES & CLOUD-NATIVE SYNERGY",
-      "cn.title": "Built on Cloud Native. Built to Supercharge Kubernetes Across Clouds.",
+      "cn.eyebrow": "ECOSYSTEM POSITION",
+      "cn.title": "Where It Fits in the Infrastructure Stack",
       "cn.desc":
-        "Cloud-Barista complements the CNCF ecosystem in both directions: it runs natively on Kubernetes with CNCF tooling, while automating multi-cloud infrastructure, clusters, and live cloud asset discovery for Kubernetes workloads.",
+        "Cloud-Barista adds a multi-cloud layer above individual clouds. It works alongside tools such as OpenTofu, Crossplane, and Cluster API rather than replacing them.",
       "cn.abs1.step": "01 · SERVER LAYER",
       "cn.abs1.arrow": "Abstracts Servers → Hands you a VM",
       "cn.abs1.desc": "Turns bare-metal hardware into private cloud compute, storage, and network pools.",
@@ -280,29 +280,7 @@
       "cn.abs3.desc":
         "Unifies {{cspCount}}+ public & private clouds so Kubernetes, VMs, GPUs, and nested clouds deploy anywhere via one API.",
 
-      "cn.left.title": "Cloud Native Powers Cloud-Barista",
-      "cn.left.badge": "Runs ON Kubernetes",
-      "cn.l1.t": "Kubernetes-First Deployment (Helm + Envoy Gateway)",
-      "cn.l1.d":
-        "Deploy the entire stack on kind, kubeadm, or managed K8s using official Helm charts and Kubernetes Gateway API (Envoy Gateway).",
-      "cn.l2.t": "CNCF State, Secrets & Observability Stack",
-      "cn.l2.d":
-        "Uses etcd for state & MCP mutation journaling, OpenBao for encrypted CSP credentials, and OpenTelemetry + Prometheus + Grafana + ntfy for 10k-node visibility.",
-      "cn.l3.t": "Beyond CB-Spider: OpenTofu & AgentGateway",
-      "cn.l3.d":
-        "Pairs CB-Spider with OpenTofu (via MC-Terrarium) for complementary multi-cloud IaC (cross-CSP site-to-site VPN & IaC extensions) and agentgateway.dev for zero-trust MCP traffic.",
 
-      "cn.right.title": "Cloud-Barista Empowers Kubernetes",
-      "cn.right.badge": "Provisions FOR Kubernetes",
-      "cn.r1.t": "Managed K8s ({{managedK8sCount}} CSPs) + VM-Based K8s (All {{cspCount}} CSPs)",
-      "cn.r1.d":
-        "Create EKS/AKS/GKE/ACK/TKE/IKS/NKS/NHN-NKS clusters directly, or bootstrap kubeadm/k3s on multi-cloud VMs, including nested OpenStack + K8s on bare-metal VMs.",
-      "cn.r2.t": "Unified K8s CSI Storage & Multi-Cloud Services",
-      "cn.r2.d":
-        "Standardizes CSI StorageClass discovery across {{managedK8sCount}} CSPs + On-Prem, alongside S3/Blob Object Storage, Managed RDBMS, NLB, and Global DNS.",
-      "cn.r3.t": "Pre-Collected Live CSP Asset Catalog for Instant Consumption",
-      "cn.r3.d":
-        "Continuously harvests {{specs}} specs, {{images}} images, and {{gpuSpecs}} GPU SKUs ({{pricedPct}}% priced) across {{totalRegions}} regions, eliminating manual SKU/AMI lookups before launching K8s node pools.",
 
       "cmp.col.cap": "Design Focus",
       "cmp.r1.c": "Primary Focus",
@@ -431,6 +409,12 @@
       "tl.4.t": "10k-VM Scale, AIDC & AI-Native",
       "tl.4.d": "10,000-VM lifecycle architecture, Object Storage & K8s CSI, OTel/ntfy observability, Federated AIDC/GPU & hardened MCP server.",
 
+      "cmap.eyebrow": "CAPABILITY MAP",
+      "cmap.title": "Multi-Cloud Infra, Layer by Layer",
+      "cmap.desc":
+        "Through one API, CB-Tumblebug builds what a service needs across clouds: base network resources, VM and GPU nodes, Kubernetes clusters, load balancing and DNS, and managed storage and databases. Pick a scenario or click a block to see how each part is provided and where it is available.",
+      "cmap.clickhint": "Click any block for details →",
+
       "adp.eyebrow": "ADOPTION & JOINT R&D",
       "adp.title": "Adopters and R&D Collaborators",
       "adp.desc":
@@ -459,8 +443,8 @@
       "nav.demos": "유스케이스",
       "nav.arch": "아키텍처",
       "nav.catalog": "에셋 카탈로그",
-      "nav.cn": "클라우드 네이티브",
-      "nav.coverage": "지원 현황",
+      "nav.cn": "생태계",
+      "nav.coverage": "제공 기능",
       "nav.docs": "기술 문서",
       "nav.adopters": "활용 기관",
 
@@ -534,10 +518,10 @@
       "cat.v.price": "3. 크로스클라우드 가격 비교",
       "cat.v.images": "4. OS 이미지 & 지연시간",
 
-      "cn.eyebrow": "KUBERNETES 및 클라우드 네이티브 시너지",
-      "cn.title": "클라우드 네이티브 기반으로 구축되어, 멀티클라우드 Kubernetes를 확장합니다",
+      "cn.eyebrow": "생태계에서의 위치",
+      "cn.title": "인프라 스택에서의 위치와 역할",
       "cn.desc":
-        "Cloud-Barista는 CNCF 생태계와 양방향으로 상호 보완합니다. Kubernetes와 CNCF 도구 위에서 네이티브하게 동작하는 동시에, Kubernetes 워크로드를 위한 멀티클라우드 인프라·클러스터 구축과 실시간 클라우드 자산 탐색을 자동화합니다.",
+        "Cloud-Barista는 개별 클라우드 위에 멀티클라우드 계층을 더합니다. OpenTofu, Crossplane, Cluster API 같은 도구를 대체하기보다 함께 쓰이도록 설계했습니다.",
       "cn.abs1.step": "01 · 서버 계층",
       "cn.abs1.arrow": "서버 추상화 → VM 제공",
       "cn.abs1.desc": "베어메탈 물리 하드웨어를 프라이빗 클라우드의 컴퓨트·스토리지·네트워크 풀로 전환합니다.",
@@ -549,29 +533,7 @@
       "cn.abs3.desc":
         "{{cspCount}}개 이상의 퍼블릭·프라이빗 클라우드를 통합해 Kubernetes, VM, GPU, 중첩 클라우드를 단일 API로 어디서나 배포합니다.",
 
-      "cn.left.title": "클라우드 네이티브 기반의 Cloud-Barista",
-      "cn.left.badge": "Kubernetes 위에서 실행",
-      "cn.l1.t": "Kubernetes 우선 배포 (Helm + Envoy Gateway)",
-      "cn.l1.d":
-        "공식 Helm 차트와 Kubernetes Gateway API(Envoy Gateway)를 사용해 kind, kubeadm, 관리형 K8s 어디서나 전체 스택을 배포합니다.",
-      "cn.l2.t": "CNCF 상태관리·보안·관측성 스택 통합",
-      "cn.l2.d":
-        "상태 저장 및 MCP 변경 저널링(etcd), CSP 자격증명 암호화(OpenBao), 10k 노드 가시성 확보(OpenTelemetry + Prometheus + Grafana + ntfy)를 기본 통합합니다.",
-      "cn.l3.t": "CB-Spider와 OpenTofu·AgentGateway 연계",
-      "cn.l3.d":
-        "CB-Spider에 더해 MC-Terrarium(OpenTofu)으로 이기종 CSP 간 Site-to-Site VPN 등 선언형 멀티클라우드 IaC를 보완하고, agentgateway.dev로 제로트러스트 MCP 보안을 적용합니다.",
 
-      "cn.right.title": "Kubernetes를 지원하는 Cloud-Barista",
-      "cn.right.badge": "Kubernetes를 멀티클라우드에 구축",
-      "cn.r1.t": "관리형 K8s ({{managedK8sCount}}개 CSP) + VM 기반 K8s (전체 {{cspCount}}개 CSP)",
-      "cn.r1.d":
-        "EKS·AKS·GKE·ACK·TKE·IKS·NKS·NHN-NKS 클러스터를 직접 생성하거나, 멀티클라우드 VM 위에 kubeadm/k3s(베어메탈 VM 위의 중첩 OpenStack + K8s 포함)를 부트스트랩합니다.",
-      "cn.r2.t": "통합 K8s CSI 스토리지 및 멀티클라우드 서비스",
-      "cn.r2.d":
-        "{{managedK8sCount}}개 CSP 및 온프레미스 전반의 CSI StorageClass 탐색을 표준화하고, S3/Blob Object Storage·관리형 RDBMS·NLB·Global DNS를 함께 제공합니다.",
-      "cn.r3.t": "즉시 활용 가능한 실시간 CSP 에셋 카탈로그",
-      "cn.r3.d":
-        "{{totalRegions}}개 리전의 {{specs}}개 스펙, {{images}}개 이미지, {{gpuSpecs}}개 GPU SKU({{pricedPct}}% 요금 포함)를 사전 수집해 두어 K8s 노드 풀 생성 전 번거로운 SKU·AMI 조사를 없애줍니다.",
 
       "cmp.col.cap": "설계 초점",
       "cmp.r1.c": "핵심 영역",
@@ -699,6 +661,12 @@
       "tl.3.d": "Chamomile부터 Hibiscus까지. 10개 CSP 확대, 관리형 K8s, OpenTofu/MC-Terrarium, CB-MapUI, CM-Beetle 및 실시간 스펙·요금 카탈로그 구축.",
       "tl.4.t": "10k VM 스케일 · AIDC · AI 네이티브",
       "tl.4.d": "10,000 VM 라이프사이클 아키텍처, Object Storage 및 K8s CSI, OTel/ntfy 관측성, 분산 AIDC/GPU 및 프로덕션 MCP 서버 구현.",
+
+      "cmap.eyebrow": "기능 구성도",
+      "cmap.title": "층별로 보는 멀티클라우드 인프라",
+      "cmap.desc":
+        "CB-Tumblebug은 단일 API로 여러 클라우드에 서비스에 필요한 구성을 만듭니다. 기반 네트워크 자원, VM·GPU 노드, Kubernetes 클러스터, 로드밸런싱과 DNS, 관리형 스토리지와 데이터베이스까지 포함합니다. 시나리오를 고르거나 블록을 누르면 제공 방식과 지원 현황을 볼 수 있습니다.",
+      "cmap.clickhint": "블록을 누르면 상세 설명이 나옵니다 →",
 
       "adp.eyebrow": "활용 및 공동 연구",
       "adp.title": "활용 기관 및 공동 연구 기관",
@@ -1556,6 +1524,632 @@
   ];
 
   /* =========================================================================
+   * 5b. Capability Map: what CB-Tumblebug provisions and how the parts stack
+   *     `matrix` names rows of RESOURCE_MATRIX, so availability is kept in one place.
+   * ========================================================================= */
+  const CSP_COLS = ["AWS", "Azure", "GCP", "Alibaba", "Tencent", "IBM", "NCP", "NHN", "KT", "OpenStack"];
+  const TB_TREE = "https://github.com/cloud-barista/cb-tumblebug/tree/main/";
+  const guideLink = (file, en, ko) => ({
+    label: { en, ko },
+    urlEn: REPO_TB + "docs/feature_guide/" + file,
+    urlKo: REPO_TB + "docs/feature_guide/ko/" + file
+  });
+
+  const CMAP_NODES = {
+    tb: {
+      label: { en: "CB-Tumblebug", ko: "CB-Tumblebug" },
+      sub: { en: "Multi-cloud infra orchestrator", ko: "멀티클라우드 인프라 오케스트레이터" },
+      chip: { en: "{{openapiOps}} REST · {{mcpTools}} MCP", ko: "{{openapiOps}} REST · {{mcpTools}} MCP" },
+      how: { en: "CONTROL PLANE", ko: "컨트롤 플레인" },
+      desc: {
+        en: "Takes one request, picks specs and images from its catalog, and drives each cloud through CB-Spider, direct CSP SDKs, or OpenTofu. Everything on the right is created and operated from here.",
+        ko: "요청 하나를 받아 카탈로그에서 사양과 이미지를 고르고, CB-Spider·CSP SDK·OpenTofu로 각 클라우드를 제어합니다. 오른쪽의 모든 자원이 여기서 생성되고 운영됩니다."
+      },
+      bullets: {
+        en: [
+          "REST API with Swagger UI, {{openapiOps}} operations",
+          "MCP server so AI agents can plan and provision ({{mcpTools}} tools)",
+          "CB-MapUI web console on a world map"
+        ],
+        ko: [
+          "Swagger UI를 갖춘 REST API, {{openapiOps}}개 오퍼레이션",
+          "AI 에이전트가 계획·배포할 수 있는 MCP 서버({{mcpTools}}개 도구)",
+          "세계 지도 기반 웹 콘솔 CB-MapUI"
+        ]
+      },
+      links: [
+        { label: { en: "Architecture", ko: "아키텍처" }, url: "#architecture" },
+        { label: { en: "Quick start", ko: "빠른 시작" }, url: "#quickstart" }
+      ]
+    },
+    onk8s: {
+      k8s: true,
+      label: { en: "Runs on Kubernetes", ko: "Kubernetes 위에서 구동" },
+      sub: { en: "Helm chart · or Docker Compose", ko: "Helm 차트 · 또는 Docker Compose" },
+      chip: { en: "Helm", ko: "Helm" },
+      how: { en: "DEPLOYMENT", ko: "배포 방식" },
+      desc: {
+        en: "CB-Tumblebug is deployed with Docker Compose or on Kubernetes. For Kubernetes, one Helm chart packages it with CB-Spider, etcd, PostgreSQL, OpenBao, MC-Terrarium, MapUI, the MCP server, and a Gateway API entry point; make k-up installs it and creates a local kind cluster when none is reachable.",
+        ko: "CB-Tumblebug은 Docker Compose 또는 Kubernetes로 배포합니다. Kubernetes에서는 Helm 차트 하나에 CB-Spider, etcd, PostgreSQL, OpenBao, MC-Terrarium, MapUI, MCP 서버, Gateway API 진입점을 함께 담았고, make k-up으로 설치하며 접근 가능한 클러스터가 없으면 로컬 kind 클러스터를 만듭니다."
+      },
+      bullets: {
+        en: [
+          "Gateway API routes for the API, MapUI, and MCP",
+          "Secrets in OpenBao, state in etcd and PostgreSQL",
+          "The 10,456-VM lifecycle test ran on this Kubernetes deployment"
+        ],
+        ko: [
+          "API, MapUI, MCP를 Gateway API 경로로 노출",
+          "비밀값은 OpenBao, 상태는 etcd와 PostgreSQL에 저장",
+          "10,456대 VM 수명주기 시험을 이 Kubernetes 배포에서 수행"
+        ]
+      },
+      links: [
+        { label: { en: "Helm chart guide", ko: "Helm 차트 가이드" }, url: REPO_TB + "deployments/helm/cb-tumblebug/README.md" },
+        { label: { en: "Deployment architecture", ko: "배포 아키텍처" }, url: "#architecture" }
+      ]
+    },
+    vm: {
+      label: { en: "VM nodes", ko: "VM 노드" },
+      sub: { en: "Infra · NodeGroup · Node", ko: "Infra · NodeGroup · Node" },
+      matrix: ["VM (CPU)"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "An Infra is one logical group of VMs that can span clouds and regions. You describe node groups (spec, image, count); CB-Tumblebug creates them in parallel and tracks their state as one unit.",
+        ko: "Infra는 여러 클라우드와 리전에 걸칠 수 있는 VM의 논리 묶음입니다. 노드 그룹(사양, 이미지, 대수)을 기술하면 CB-Tumblebug이 병렬로 생성하고 하나의 단위로 상태를 관리합니다."
+      },
+      bullets: {
+        en: [
+          "Spec recommendation by price, performance, and location",
+          "Review before creation: availability, compatibility, quota",
+          "Scale out, suspend, resume, and terminate together"
+        ],
+        ko: ["가격·성능·위치 기준 사양 추천", "생성 전 검토: 가용성, 호환성, 쿼터", "확장·일시중지·재개·종료를 한 번에"]
+      },
+      links: [
+        guideLink("infra-provisioning.md", "Infra provisioning guide", "Infra 프로비저닝 가이드"),
+        guideLink("infra-resource-model-and-lifecycle-management.md", "Resource model & lifecycle", "자원 모델과 수명주기")
+      ]
+    },
+    gpu: {
+      label: { en: "GPU nodes", ko: "GPU 노드" },
+      sub: { en: "NVIDIA · AMD", ko: "NVIDIA · AMD" },
+      matrix: ["GPU: NVIDIA", "GPU: AMD"],
+      how: { en: "CSP API + SSH", ko: "CSP API + SSH" },
+      desc: {
+        en: "GPU instances come from the same spec catalog ({{gpuSpecs}} GPU SKUs) and are created like any other node. Drivers come from a GPU-ready image or from an install script run over SSH.",
+        ko: "GPU 인스턴스도 같은 사양 카탈로그({{gpuSpecs}}개 GPU SKU)에서 고르고 일반 노드와 같은 방식으로 생성합니다. 드라이버는 GPU용 이미지를 쓰거나 SSH로 설치 스크립트를 실행해 준비합니다."
+      },
+      bullets: {
+        en: [
+          "Filter specs by GPU model, count, and memory",
+          "installGpuDriver.sh: NVIDIA driver, CUDA, container toolkit, or AMD ROCm",
+          "Use-case scripts for vLLM, Ollama, KServe, and Ray"
+        ],
+        ko: [
+          "GPU 모델·개수·메모리로 사양 필터링",
+          "installGpuDriver.sh: NVIDIA 드라이버, CUDA, 컨테이너 툴킷 또는 AMD ROCm",
+          "vLLM, Ollama, KServe, Ray 유스케이스 스크립트"
+        ]
+      },
+      links: [
+        guideLink("spec-image-recommendation.md", "Spec & image recommendation", "사양·이미지 추천"),
+        { label: { en: "GPU & AIDC section", ko: "GPU·AIDC 섹션" }, url: "#ai-gpu" }
+      ]
+    },
+    images: {
+      label: { en: "Images", ko: "이미지" },
+      sub: { en: "CSP images · custom images", ko: "CSP 이미지 · 커스텀 이미지" },
+      chip: { en: "{{imagesShort}} images", ko: "{{imagesShort}} 이미지" },
+      how: { en: "CATALOG + SNAPSHOT", ko: "카탈로그 + 스냅샷" },
+      desc: {
+        en: "Pick from {{images}} catalogued CSP images matched to the chosen spec, or snapshot a configured node into a custom image and start new nodes from it.",
+        ko: "선택한 사양에 맞는 {{images}}개 CSP 이미지 중에서 고르거나, 설정을 마친 노드를 스냅샷해 커스텀 이미지로 만들고 새 노드에 재사용합니다."
+      },
+      bullets: {
+        en: [
+          "Image search filtered by spec, OS, and architecture",
+          "Custom image from a running node (cloud-agnostic workflow)",
+          "Existing CSP custom images can be registered"
+        ],
+        ko: [
+          "사양·OS·아키텍처 기준 이미지 검색",
+          "구동 중인 노드에서 커스텀 이미지 생성(클라우드 공통 절차)",
+          "CSP에 이미 있는 커스텀 이미지 등록"
+        ]
+      },
+      links: [guideLink("cloud-agnostic-image.md", "Cloud-agnostic image guide", "Cloud-Agnostic 이미지 가이드")]
+    },
+    sshops: {
+      label: { en: "SSH operations", ko: "SSH 기반 작업" },
+      sub: { en: "Remote command · init script · files", ko: "원격 명령 · 초기화 스크립트 · 파일" },
+      chip: { en: "SSH", ko: "SSH" },
+      chipTone: "ssh",
+      how: { en: "SSH (BASTION WHEN PRIVATE)", ko: "SSH (사설 노드는 BASTION 경유)" },
+      desc: {
+        en: "Once nodes are up, CB-Tumblebug reaches them over SSH to run commands, transfer files, and apply init or post-deployment scripts. This is how GPU drivers, Kubernetes, and applications get installed.",
+        ko: "노드가 올라오면 CB-Tumblebug이 SSH로 접속해 명령 실행, 파일 전송, 초기화·배포 후 스크립트를 수행합니다. GPU 드라이버, Kubernetes, 애플리케이션 설치가 모두 이 경로로 이뤄집니다."
+      },
+      bullets: {
+        en: [
+          "Run a command on one node, a node group, or the whole Infra",
+          "Init script templates at first boot; post-deployment scripts after creation",
+          "File transfer to nodes (up to 50 MB per file)"
+        ],
+        ko: [
+          "노드 하나, 노드 그룹, Infra 전체에 명령 실행",
+          "첫 부팅 시 초기화 스크립트 템플릿, 생성 후 배포 후 스크립트",
+          "노드로 파일 전송(파일당 최대 50MB)"
+        ]
+      },
+      links: [
+        guideLink("remote-command-and-file-transfer.md", "Remote command & file transfer", "원격 명령·파일 전송"),
+        guideLink("init-script.md", "Init script", "초기화 스크립트")
+      ]
+    },
+    vnet: {
+      label: { en: "vNet / Subnet", ko: "vNet / Subnet" },
+      sub: { en: "VPC network per region", ko: "리전별 VPC 네트워크" },
+      matrix: ["Virtual Network"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "The network is created automatically the first time a region is used, with CIDRs allocated for you, and shared by Infras created later.",
+        ko: "리전을 처음 사용할 때 네트워크가 자동으로 생성되고 CIDR도 자동 할당되며, 이후 만드는 Infra가 함께 사용합니다."
+      },
+      bullets: {
+        en: [
+          "Created on demand by dynamic provisioning, reused afterwards",
+          "Or define your own vNet and subnets",
+          "Existing CSP networks can be registered"
+        ],
+        ko: ["동적 프로비저닝이 필요할 때 생성하고 이후 재사용", "직접 vNet과 서브넷을 정의하는 것도 가능", "CSP에 이미 있는 네트워크 등록"]
+      },
+      links: [
+        guideLink("shared-resource-management.md", "Shared resources", "공유 자원"),
+        guideLink("network-status-management.md", "Network status", "네트워크 상태 관리")
+      ]
+    },
+    sg: {
+      label: { en: "Security Group", ko: "보안 그룹" },
+      sub: { en: "Firewall rules", ko: "방화벽 규칙" },
+      matrix: ["Security Group"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "Firewall rules for the nodes, created together with the shared network and managed through one API on every cloud.",
+        ko: "노드에 적용되는 방화벽 규칙입니다. 공유 네트워크와 함께 생성되며 모든 클라우드에서 같은 API로 관리합니다."
+      },
+      bullets: {
+        en: ["Default group prepared per region", "Add or remove rules after creation"],
+        ko: ["리전별 기본 그룹 자동 준비", "생성 후 규칙 추가·삭제"]
+      },
+      links: [guideLink("shared-resource-management.md", "Shared resources", "공유 자원")]
+    },
+    sshkey: {
+      label: { en: "SSH Key", ko: "SSH 키" },
+      sub: { en: "Key pair per region", ko: "리전별 키 페어" },
+      matrix: ["SSH Key"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "A key pair is generated and registered with each cloud so that CB-Tumblebug, and you, can reach the nodes.",
+        ko: "키 페어를 생성해 각 클라우드에 등록하며, CB-Tumblebug과 사용자가 노드에 접속할 때 사용합니다."
+      },
+      bullets: {
+        en: ["Created with the other shared resources", "Used by remote command and file transfer"],
+        ko: ["다른 공유 자원과 함께 생성", "원격 명령과 파일 전송에 사용"]
+      },
+      links: [guideLink("shared-resource-management.md", "Shared resources", "공유 자원")]
+    },
+    disk: {
+      label: { en: "Data Disk", ko: "데이터 디스크" },
+      sub: { en: "Attach · detach · resize", ko: "연결 · 분리 · 확장" },
+      matrix: ["Volume (Disk)"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "Block volumes that are created on their own or with a node, then attached, detached, or enlarged.",
+        ko: "블록 볼륨을 단독으로 또는 노드와 함께 만들고, 연결·분리·확장할 수 있습니다."
+      },
+      bullets: {
+        en: ["Attach to and detach from running nodes", "A node snapshot also captures its data disks"],
+        ko: ["구동 중인 노드에 연결·분리", "노드 스냅샷 시 데이터 디스크도 함께 생성"]
+      },
+      links: []
+    },
+    k8svm: {
+      k8s: true,
+      label: { en: "Kubernetes on VMs", ko: "VM 기반 Kubernetes" },
+      sub: { en: "kubeadm over SSH, on the nodes below", ko: "아래 노드에 SSH로 kubeadm 구성" },
+      chip: { en: "SSH · kubeadm", ko: "SSH · kubeadm" },
+      chipTone: "ssh",
+      how: { en: "SSH SCRIPTS", ko: "SSH 스크립트" },
+      desc: {
+        en: "Build your own cluster on the nodes CB-Tumblebug created, across clouds if you need to. One script sets up the control plane, another joins the workers, and both run through remote command.",
+        ko: "CB-Tumblebug이 만든 노드 위에 직접 클러스터를 구성합니다. 필요하면 여러 클라우드에 걸쳐 구성할 수 있습니다. 컨트롤 플레인 구성 스크립트와 워커 참여 스크립트를 원격 명령으로 실행합니다."
+      },
+      bullets: {
+        en: [
+          "k8s-control-plane-setup.sh and k8s-worker-setup.sh (kubeadm, Flannel)",
+          "WireGuard mesh script for nodes in different clouds",
+          "GPU mode adds the NVIDIA GPU Operator for LLM serving"
+        ],
+        ko: [
+          "k8s-control-plane-setup.sh, k8s-worker-setup.sh (kubeadm, Flannel)",
+          "서로 다른 클라우드의 노드를 잇는 WireGuard 메시 스크립트",
+          "GPU 모드에서는 LLM 서빙용 NVIDIA GPU Operator 추가"
+        ]
+      },
+      links: [
+        { label: { en: "Kubernetes use-case scripts", ko: "Kubernetes 유스케이스 스크립트" }, url: TB_TREE + "scripts/usecases/k8s" },
+        { label: { en: "Use case walkthroughs", ko: "유스케이스 영상" }, url: "#demos" }
+      ]
+    },
+    mk8s: {
+      k8s: true,
+      label: { en: "Managed Kubernetes", ko: "관리형 Kubernetes" },
+      sub: { en: "EKS · AKS · GKE · ACK · TKE · IKS · NKS", ko: "EKS · AKS · GKE · ACK · TKE · IKS · NKS" },
+      matrix: ["Kubernetes"],
+      extra: {
+        en: ["Control plane run by the CSP", "Node groups · autoscaling", "Upgrade · access token", "CSI storage classes"],
+        ko: ["컨트롤 플레인은 CSP가 운영", "노드 그룹 · 오토스케일링", "업그레이드 · 접근 토큰", "CSI 스토리지 클래스"]
+      },
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "Create the cloud's own managed cluster directly. The CSP runs the control plane; node groups, autoscaling, and upgrades go through one K8sCluster API.",
+        ko: "클라우드의 관리형 클러스터를 직접 생성합니다. 컨트롤 플레인은 CSP가 운영하고, 노드 그룹·오토스케일링·업그레이드는 K8sCluster API 하나로 처리합니다."
+      },
+      bullets: {
+        en: [
+          "Create, upgrade, and delete clusters; add or remove node groups",
+          "Turn autoscaling on or off and change its size range",
+          "Access token and CSI storage class lookup for workloads"
+        ],
+        ko: [
+          "클러스터 생성·업그레이드·삭제, 노드 그룹 추가·삭제",
+          "오토스케일링 켜기·끄기와 크기 범위 변경",
+          "워크로드용 접근 토큰과 CSI 스토리지 클래스 조회"
+        ]
+      },
+      links: []
+    },
+    nlb: {
+      label: { en: "NLB (L4)", ko: "NLB (L4)" },
+      sub: { en: "CSP-native load balancer", ko: "CSP 기본 로드밸런서" },
+      matrix: ["NLB (L4)"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "Attach the cloud's own L4 load balancer to a node group of an Infra, with listener, target port, and health check.",
+        ko: "Infra의 노드 그룹 앞에 해당 클라우드의 L4 로드밸런서를 붙입니다. 리스너, 대상 포트, 헬스 체크를 함께 설정합니다."
+      },
+      bullets: {
+        en: ["Add or remove target nodes later", "Health status query per load balancer"],
+        ko: ["대상 노드를 나중에 추가·제거", "로드밸런서별 상태 조회"]
+      },
+      links: []
+    },
+    gnlb: {
+      label: { en: "Global NLB", ko: "글로벌 NLB" },
+      sub: { en: "HAProxy across clouds", ko: "여러 클라우드를 잇는 HAProxy" },
+      chip: { en: "PoC", ko: "PoC" },
+      chipTone: "poc",
+      how: { en: "SSH · HAPROXY", ko: "SSH · HAPROXY" },
+      desc: {
+        en: "For traffic that spans clouds and regions, CB-Tumblebug adds a small HAProxy node, placed for low latency to the targets, and registers nodes of the Infra behind it. This is a proof of concept.",
+        ko: "여러 클라우드와 리전에 걸친 트래픽을 위해, CB-Tumblebug이 대상 노드와 지연이 작은 위치에 소형 HAProxy 노드를 추가하고 Infra의 노드를 그 뒤에 등록합니다. 현재 개념 검증(PoC) 단계입니다."
+      },
+      bullets: {
+        en: ["One call: POST …/infra/{infraId}/mcSwNlb", "HAProxy is installed and configured by scripts over SSH"],
+        ko: ["호출 한 번: POST …/infra/{infraId}/mcSwNlb", "HAProxy는 SSH 스크립트로 설치·설정"]
+      },
+      links: [{ label: { en: "NLB scripts", ko: "NLB 스크립트" }, url: TB_TREE + "scripts/nlb" }]
+    },
+    dns: {
+      label: { en: "DNS (Route53)", ko: "DNS (Route53)" },
+      sub: { en: "Names for nodes and services", ko: "노드·서비스에 도메인 이름 지정" },
+      chip: { en: "AWS Route53", ko: "AWS Route53" },
+      how: { en: "AWS ROUTE53 API", ko: "AWS ROUTE53 API" },
+      desc: {
+        en: "Give a service a name. Records are managed on AWS Route53 and can point to nodes on any cloud; the IPs are resolved from the Infra for you.",
+        ko: "서비스에 이름을 붙입니다. 레코드는 AWS Route53에서 관리하며 어느 클라우드의 노드든 가리킬 수 있고, IP는 Infra에서 자동으로 조회합니다."
+      },
+      bullets: {
+        en: [
+          "Choose targets by Infra or by node labels",
+          "Geoproximity routing for location-aware traffic",
+          "Hosted zone lookup and bulk record cleanup"
+        ],
+        ko: ["Infra 단위 또는 노드 레이블로 대상 선택", "위치 기반 트래픽 분산(geoproximity 라우팅)", "호스티드 존 조회와 레코드 일괄 정리"]
+      },
+      links: [guideLink("global-dns-management.md", "Global DNS guide", "글로벌 DNS 가이드")]
+    },
+    objstore: {
+      label: { en: "Object Storage", ko: "오브젝트 스토리지" },
+      sub: { en: "Buckets on each cloud", ko: "클라우드별 버킷" },
+      matrix: ["Object Storage"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "Create and manage buckets on each cloud's object storage through one API, for models, datasets, backups, and artifacts.",
+        ko: "각 클라우드의 오브젝트 스토리지에 버킷을 만들고 관리합니다. 모델, 데이터셋, 백업, 산출물 보관에 씁니다."
+      },
+      bullets: {
+        en: ["Create, inspect, and delete buckets", "Per-CSP support lookup before you choose"],
+        ko: ["버킷 생성·조회·삭제", "선택 전 CSP별 지원 여부 조회"]
+      },
+      links: [guideLink("storage-status-management.md", "Object storage status", "오브젝트 스토리지 상태 관리")]
+    },
+    rdb: {
+      label: { en: "Managed RDB", ko: "관리형 RDB" },
+      sub: { en: "MySQL · MariaDB", ko: "MySQL · MariaDB" },
+      matrix: ["RDBMS (MySQL)", "RDBMS (MariaDB)"],
+      how: { en: "CSP API", ko: "CSP API" },
+      desc: {
+        en: "Create the cloud's managed database service (for example Amazon RDS) from the same API, with CSP-specific defaults filled in.",
+        ko: "같은 API로 클라우드의 관리형 데이터베이스(예: Amazon RDS)를 생성합니다. CSP별 기본값은 자동으로 채워집니다."
+      },
+      bullets: {
+        en: [
+          "Capability lookup and request validation before creation",
+          "Instance lifecycle and logical database management",
+          "Uses the vNet subnets and security group you already have"
+        ],
+        ko: ["생성 전 기능 조회와 요청 검증", "인스턴스 수명주기와 논리 데이터베이스 관리", "기존 vNet 서브넷과 보안 그룹을 사용"]
+      },
+      links: [guideLink("rdbms-management.md", "RDBMS guide", "RDBMS 가이드")]
+    }
+  };
+
+  /* Scenario steps name the blocks they involve; the map highlights and numbers them in that order. */
+  const CMAP_SCENARIOS = [
+    {
+      id: "all",
+      overview: true,
+      via: ["api", "ssh"],
+      label: { en: "Whole map", ko: "전체 보기" },
+      title: { en: "From base resources to a running service", ko: "기반 자원부터 서비스까지" },
+      desc: {
+        en: "CB-Tumblebug creates multi-cloud infrastructure in layers and operates it as one unit. Each block shows how it is provided and on how many CSPs it is available.",
+        ko: "CB-Tumblebug은 멀티클라우드 인프라를 층별로 만들고 하나의 단위로 운영합니다. 각 블록에는 제공 방식과 지원 CSP 수가 표시됩니다."
+      },
+      steps: [
+        {
+          nodes: ["vnet", "sg", "sshkey", "disk"],
+          text: {
+            en: "Base resources: network, security group, SSH key, and disks, prepared per region.",
+            ko: "기반 자원: 네트워크, 보안 그룹, SSH 키, 디스크를 리전별로 준비합니다."
+          }
+        },
+        {
+          nodes: ["vm", "gpu", "images", "sshops"],
+          text: {
+            en: "Infra: VM and GPU nodes created from catalog specs and images, then configured over SSH.",
+            ko: "Infra: 카탈로그의 사양과 이미지로 VM·GPU 노드를 만들고 SSH로 설정합니다."
+          }
+        },
+        {
+          nodes: ["k8svm", "mk8s"],
+          text: {
+            en: "Kubernetes: a cluster on those nodes, or the cloud's managed service.",
+            ko: "Kubernetes: 그 노드 위에 클러스터를 구성하거나 클라우드의 관리형 서비스를 사용합니다."
+          }
+        },
+        {
+          nodes: ["nlb", "gnlb", "dns"],
+          text: {
+            en: "Traffic path: load balancers and a DNS name in front of the service.",
+            ko: "트래픽 경로: 서비스 앞에 로드밸런서와 도메인 이름을 둡니다."
+          }
+        },
+        {
+          nodes: ["objstore", "rdb"],
+          text: {
+            en: "Managed services: object storage and databases next to the compute.",
+            ko: "관리형 서비스: 컴퓨트 옆에 오브젝트 스토리지와 데이터베이스를 둡니다."
+          }
+        }
+      ]
+    },
+    {
+      id: "vm",
+      via: ["api", "ssh"],
+      label: { en: "VM infra", ko: "VM 인프라" },
+      title: { en: "Multi-cloud VM infrastructure as one unit", ko: "하나의 단위로 다루는 멀티클라우드 VM 인프라" },
+      desc: {
+        en: "The core flow: describe node groups, and CB-Tumblebug creates them across clouds and regions as one Infra.",
+        ko: "기본 흐름입니다. 노드 그룹을 기술하면 CB-Tumblebug이 여러 클라우드와 리전에 걸쳐 하나의 Infra로 생성합니다."
+      },
+      steps: [
+        {
+          nodes: ["vnet", "sg", "sshkey"],
+          text: {
+            en: "Network, security group, and SSH key are prepared in each region, or reused.",
+            ko: "리전마다 네트워크, 보안 그룹, SSH 키를 준비하거나 기존 것을 재사용합니다."
+          }
+        },
+        {
+          nodes: ["vm", "images"],
+          text: {
+            en: "VM nodes are created in parallel from recommended specs and images.",
+            ko: "추천받은 사양과 이미지로 VM 노드를 병렬로 생성합니다."
+          }
+        },
+        {
+          nodes: ["sshops"],
+          text: {
+            en: "Commands and scripts run over SSH to install and configure software.",
+            ko: "SSH로 명령과 스크립트를 실행해 소프트웨어를 설치하고 설정합니다."
+          }
+        },
+        {
+          nodes: ["disk"],
+          text: {
+            en: "Data disks are attached as needed; the Infra scales, suspends, and resumes together.",
+            ko: "필요하면 데이터 디스크를 연결하고, Infra 전체를 함께 확장·일시중지·재개합니다."
+          }
+        }
+      ]
+    },
+    {
+      id: "gpu",
+      via: ["api", "ssh"],
+      label: { en: "GPU infra", ko: "GPU 인프라" },
+      title: { en: "GPU nodes ready for AI workloads", ko: "AI 워크로드를 바로 올릴 수 있는 GPU 노드" },
+      desc: {
+        en: "Find GPU capacity across clouds, then get drivers and serving stacks in place without logging in by hand.",
+        ko: "여러 클라우드에서 GPU 자원을 찾고, 직접 로그인하지 않고도 드라이버와 서빙 환경까지 갖춥니다."
+      },
+      steps: [
+        {
+          nodes: ["gpu"],
+          text: {
+            en: "Pick a GPU spec from the catalog by model, count, and price.",
+            ko: "카탈로그에서 모델·개수·가격으로 GPU 사양을 고릅니다."
+          }
+        },
+        {
+          nodes: ["images"],
+          text: { en: "Choose a GPU-ready image, or a plain OS image.", ko: "GPU용 이미지나 일반 OS 이미지를 선택합니다." }
+        },
+        {
+          nodes: ["vnet", "sg", "sshkey"],
+          text: {
+            en: "Nodes are created with their network, security group, and key.",
+            ko: "네트워크, 보안 그룹, 키와 함께 노드를 생성합니다."
+          }
+        },
+        {
+          nodes: ["sshops"],
+          text: { en: "Drivers and model servers are installed over SSH.", ko: "드라이버와 모델 서버를 SSH로 설치합니다." }
+        }
+      ]
+    },
+    {
+      id: "k8s",
+      via: ["api", "ssh"],
+      label: { en: "Kubernetes clusters", ko: "Kubernetes 클러스터" },
+      title: { en: "A cluster on your nodes, or a managed one", ko: "노드 위에 직접 구성하거나, 관리형으로 생성" },
+      desc: {
+        en: "Two ways to get a cluster, depending on who should run the control plane.",
+        ko: "컨트롤 플레인을 누가 운영할지에 따라 두 가지 방법이 있습니다."
+      },
+      steps: [
+        {
+          nodes: ["vnet", "sg"],
+          text: {
+            en: "Network and security group are prepared in the target regions.",
+            ko: "대상 리전에 네트워크와 보안 그룹을 준비합니다."
+          }
+        },
+        {
+          nodes: ["mk8s"],
+          text: {
+            en: "Managed: the K8sCluster API creates EKS, AKS, GKE, or another managed cluster directly.",
+            ko: "관리형: K8sCluster API로 EKS, AKS, GKE 등 관리형 클러스터를 바로 생성합니다."
+          }
+        },
+        {
+          nodes: ["vm", "sshops", "k8svm"],
+          text: {
+            en: "Self-managed: VM nodes are created, then kubeadm scripts run over SSH to form the cluster.",
+            ko: "직접 구성: VM 노드를 만든 뒤 SSH로 kubeadm 스크립트를 실행해 클러스터를 구성합니다."
+          }
+        }
+      ]
+    },
+    {
+      id: "expose",
+      via: ["api", "ssh"],
+      label: { en: "Expose a service", ko: "서비스 노출" },
+      title: { en: "From running nodes to a public name", ko: "구동 중인 노드에서 공개 도메인까지" },
+      desc: {
+        en: "Put load balancing and a DNS name in front of whatever runs on the Infra.",
+        ko: "Infra에서 구동 중인 서비스 앞에 로드밸런싱과 도메인 이름을 붙입니다."
+      },
+      steps: [
+        {
+          nodes: ["vm", "gpu"],
+          text: { en: "A service is running on the nodes of an Infra.", ko: "Infra의 노드에서 서비스가 구동 중입니다." }
+        },
+        {
+          nodes: ["nlb"],
+          text: {
+            en: "An NLB (L4) balances a node group inside one cloud region.",
+            ko: "NLB(L4)가 한 클라우드 리전 안의 노드 그룹에 부하를 분산합니다."
+          }
+        },
+        {
+          nodes: ["gnlb"],
+          text: {
+            en: "A global NLB on HAProxy spreads traffic across clouds (PoC).",
+            ko: "HAProxy 기반 글로벌 NLB가 여러 클라우드로 트래픽을 분산합니다(PoC)."
+          }
+        },
+        {
+          nodes: ["dns"],
+          text: { en: "A Route53 record gives it a name.", ko: "Route53 레코드로 도메인 이름을 지정합니다." }
+        }
+      ]
+    },
+    {
+      id: "data",
+      via: ["api"],
+      label: { en: "Data services", ko: "데이터 서비스" },
+      title: { en: "Storage and databases next to the compute", ko: "컴퓨트 옆에 두는 스토리지와 데이터베이스" },
+      desc: {
+        en: "Managed services from each cloud, created through the same API as the nodes.",
+        ko: "각 클라우드의 관리형 서비스를 노드와 같은 API로 생성합니다."
+      },
+      steps: [
+        {
+          nodes: ["objstore"],
+          text: { en: "Create object storage buckets.", ko: "오브젝트 스토리지 버킷을 생성합니다." }
+        },
+        {
+          nodes: ["rdb", "vnet", "sg"],
+          text: {
+            en: "Create a managed MySQL or MariaDB instance on your vNet and security group.",
+            ko: "기존 vNet과 보안 그룹 위에 관리형 MySQL 또는 MariaDB 인스턴스를 생성합니다."
+          }
+        },
+        {
+          nodes: ["vm", "gpu"],
+          text: { en: "Workloads on the Infra use them.", ko: "Infra의 워크로드가 이를 사용합니다." }
+        }
+      ]
+    },
+    {
+      id: "deploy",
+      via: [],
+      label: { en: "Deployment", ko: "배포 방식" },
+      title: { en: "Run the control plane your way", ko: "원하는 방식으로 컨트롤 플레인 구동" },
+      desc: {
+        en: "CB-Tumblebug starts with Docker Compose for a quick setup, or installs on Kubernetes from a Helm chart.",
+        ko: "CB-Tumblebug은 Docker Compose로 빠르게 시작하거나, Helm 차트로 Kubernetes에 설치할 수 있습니다."
+      },
+      steps: [
+        {
+          nodes: ["onk8s"],
+          text: {
+            en: "Start it with Docker Compose (make up), or on Kubernetes with the Helm chart (make k-up).",
+            ko: "Docker Compose(make up)로 시작하거나, Helm 차트(make k-up)로 Kubernetes에 올립니다."
+          }
+        },
+        {
+          nodes: ["tb"],
+          text: {
+            en: "The API, MapUI, and MCP endpoint come up.",
+            ko: "API, MapUI, MCP 엔드포인트가 올라옵니다."
+          }
+        },
+        {
+          nodes: [],
+          text: {
+            en: "Register cloud credentials and load the catalog (make init); then it can provision the right side.",
+            ko: "클라우드 자격 증명을 등록하고 카탈로그를 적재하면(make init), 오른쪽의 자원을 프로비저닝할 수 있습니다."
+          }
+        }
+      ]
+    }
+  ];
+
+  /* =========================================================================
    * 6. Application State & Renderers
    * ========================================================================= */
   let currentLang = localStorage.getItem("cb-lang") === "ko" ? "ko" : "en";
@@ -1570,6 +2164,8 @@
   let activeCatCsp = "azure";
   let activeResFilter = "all";
   let activeDocCat = "features";
+  let activeCmapScenario = "all";
+  let activeCmapNode = "";
 
   function applyLiveStatElements(tokens) {
     const mapHtml = {
@@ -2034,6 +2630,213 @@
           <a class="inspector-link" href="${SWAGGER_LIVE}" target="_blank" rel="noopener">Live Swagger UI ↗</a>
         </div>`;
     }
+  }
+
+  function cmapScenario() {
+    return CMAP_SCENARIOS.find((s) => s.id === activeCmapScenario) || CMAP_SCENARIOS[0];
+  }
+
+  function cmapStepOrder(sc) {
+    const order = {};
+    sc.steps.forEach((step, i) => {
+      step.nodes.forEach((id) => {
+        if (!(id in order)) order[id] = i + 1;
+      });
+    });
+    return order;
+  }
+
+  function cmapChipHtml(node, tokens) {
+    if (node.chip) {
+      const tone = node.chipTone ? ` cmap-chip-${node.chipTone}` : "";
+      return `<span class="cmap-chip${tone}">${interpolate(node.chip[currentLang], tokens)}</span>`;
+    }
+    const row = node.matrix && RESOURCE_MATRIX.find((r) => r.name === node.matrix[0]);
+    if (!row) return "";
+    const full = row.vals.filter((v) => v === "YES").length;
+    const partial = row.vals.filter((v) => v === "Partial" || v === "WIP").length;
+    const unit = currentLang === "ko" ? "CSP" : "CSPs";
+    return `<span class="cmap-chip cmap-chip-ok">${full}/${row.vals.length} ${unit}${partial ? `<em>+${partial}</em>` : ""}</span>`;
+  }
+
+  function cmapLinksHtml(links) {
+    return links
+      .map((l) => {
+        const href = l.url || (currentLang === "ko" ? l.urlKo : l.urlEn);
+        return href.startsWith("#")
+          ? `<a class="inspector-link" href="${href}">${l.label[currentLang]} ↓</a>`
+          : `<a class="inspector-link" href="${href}" target="_blank" rel="noopener">${l.label[currentLang]} ↗</a>`;
+      })
+      .join("");
+  }
+
+  function renderCapabilityMap(tokens) {
+    const pills = document.getElementById("cmap-scenarios");
+    const stage = document.getElementById("cmap-stage");
+    if (!pills || !stage) return;
+
+    const ko = currentLang === "ko";
+    const sc = cmapScenario();
+    const order = sc.overview ? {} : cmapStepOrder(sc);
+    const viaClass = (kind) => (sc.overview || sc.via.includes(kind) ? "" : " dim");
+
+    pills.innerHTML = CMAP_SCENARIOS.map(
+      (s) =>
+        `<button type="button" class="flow-pill${s.id === sc.id ? " active" : ""}" data-cmap-scenario="${s.id}" aria-pressed="${s.id === sc.id}">${s.label[currentLang]}</button>`
+    ).join("");
+
+    const nodeHtml = (id) => {
+      const n = CMAP_NODES[id];
+      const cls = ["cmap-node"];
+      if (n.k8s) cls.push("cmap-node-k8s");
+      if (id === "tb") cls.push("cmap-node-core");
+      if (activeCmapNode === id) cls.push("active");
+      // CB-Tumblebug drives every scenario, so it never fades
+      if (!sc.overview) cls.push(id in order ? "on" : id === "tb" ? "" : "dim");
+      const step = order[id] ? `<span class="cmap-step" aria-hidden="true">${order[id]}</span>` : "";
+      const extra = n.extra
+        ? `<span class="cmap-node-extra">${n.extra[currentLang].map((line) => `<span>${line}</span>`).join("")}</span>`
+        : "";
+      return `
+        <button type="button" class="${cls.join(" ")}" data-cmap-node="${id}" aria-pressed="${activeCmapNode === id}">
+          ${step}
+          <span class="cmap-node-title">${n.label[currentLang]}</span>
+          <span class="cmap-node-sub">${n.sub[currentLang]}</span>
+          ${cmapChipHtml(n, tokens)}
+          ${extra}
+        </button>`;
+    };
+    const layer = (area, label, body) => `
+        <div class="cmap-layer cmap-area-${area}">
+          <div class="cmap-layer-label">${label}</div>
+          ${body}
+        </div>`;
+    const chain = `<span class="cmap-chain" aria-hidden="true">→</span>`;
+
+    stage.innerHTML = `
+      <div class="cmap">
+        <div class="cmap-zone cmap-zone-control">
+          <div class="cmap-zone-title">${ko ? "컨트롤 플레인" : "Control plane"}</div>
+          <div class="cmap-caption">REST API · MCP · MapUI</div>
+          ${nodeHtml("tb")}
+          <div class="cmap-caption">CB-Spider · etcd · PostgreSQL · OpenBao</div>
+          ${nodeHtml("onk8s")}
+        </div>
+
+        <div class="cmap-links" aria-hidden="true">
+          <div class="cmap-arrow cmap-arrow-api${viaClass("api")}"><span>CSP API</span></div>
+          <div class="cmap-arrow cmap-arrow-ssh${viaClass("ssh")}"><span>SSH</span></div>
+        </div>
+
+        <div class="cmap-zone cmap-zone-cloud">
+          <div class="cmap-zone-title">${
+            ko
+              ? `멀티클라우드 · ${tokens.cspCount}개 CSP · ${tokens.totalRegions}+ 리전`
+              : `Multi-cloud · ${tokens.cspCount} CSPs · ${tokens.totalRegions}+ regions`
+          }</div>
+          <div class="cmap-cloud">
+            ${layer(
+              "reach",
+              ko ? "트래픽 경로" : "Traffic path",
+              `<div class="cmap-row cmap-row-chain">${nodeHtml("dns")}${chain}${nodeHtml("gnlb")}${chain}${nodeHtml("nlb")}</div>`
+            )}
+            ${layer("k8svm", "Kubernetes", nodeHtml("k8svm"))}
+            ${layer(
+              "infra",
+              ko ? "Infra (컴퓨트)" : "Infra (compute)",
+              `<div class="cmap-row cmap-row-2">${nodeHtml("vm")}${nodeHtml("gpu")}${nodeHtml("images")}${nodeHtml("sshops")}</div>`
+            )}
+            ${layer("mk8s", "Kubernetes", nodeHtml("mk8s"))}
+            ${layer(
+              "base",
+              ko ? "기반 자원" : "Base resources",
+              `<div class="cmap-row cmap-row-2">${nodeHtml("vnet")}${nodeHtml("sg")}${nodeHtml("sshkey")}${nodeHtml("disk")}</div>`
+            )}
+            ${layer(
+              "side",
+              ko ? "관리형 서비스" : "Managed services",
+              `<div class="cmap-row cmap-row-side">${nodeHtml("objstore")}${nodeHtml("rdb")}</div>`
+            )}
+          </div>
+        </div>
+      </div>
+      <p class="cmap-legend">
+        ${
+          ko
+            ? `<b>n/10 CSP</b> 완전 지원 · <em>+n</em> 부분 지원 또는 진행 중 · <span class="cmap-legend-k8s">파란 테두리</span> Kubernetes 관련 · <a href="#coverage">CSP별 지원 현황 표 ↓</a>`
+            : `<b>n/10 CSPs</b> fully supported · <em>+n</em> partial or in progress · <span class="cmap-legend-k8s">blue outline</span> Kubernetes-related · <a href="#coverage">Full status per CSP ↓</a>`
+        }
+      </p>
+    `;
+
+    renderCmapInspector(tokens);
+  }
+
+  function renderCmapInspector(tokens) {
+    const panel = document.getElementById("cmap-inspector");
+    if (!panel) return;
+
+    const ko = currentLang === "ko";
+    const sc = cmapScenario();
+    const node = CMAP_NODES[activeCmapNode];
+
+    if (!node) {
+      const stepsHtml = sc.steps
+        .map((step) => {
+          const jumps = step.nodes
+            .map((id) => `<button type="button" class="cmap-jump" data-cmap-node="${id}">${CMAP_NODES[id].label[currentLang]}</button>`)
+            .join("");
+          return `<li><span>${step.text[currentLang]}</span>${jumps ? `<span class="cmap-jumps">${jumps}</span>` : ""}</li>`;
+        })
+        .join("");
+      panel.innerHTML = `
+        <div>
+          <div class="inspector-eyebrow">${sc.overview ? (ko ? "개요" : "OVERVIEW") : ko ? "시나리오" : "SCENARIO"}</div>
+          <h3>${sc.title[currentLang]}</h3>
+          <p class="inspector-desc" style="margin-bottom:0;">${sc.desc[currentLang]}</p>
+        </div>
+        <div>
+          <div class="inspector-block-title" style="margin-top:0;">${
+            sc.overview ? (ko ? "구성도 읽는 법" : "How to read the map") : ko ? "진행 순서" : "How it goes"
+          }</div>
+          <ol class="cmap-steps">${stepsHtml}</ol>
+        </div>
+      `;
+      return;
+    }
+
+    const availHtml = node.matrix
+      ? `<div class="inspector-block-title" style="margin-top:0;">${ko ? "CSP별 지원 현황" : "Availability by CSP"}</div>
+         <div class="cmap-csp-rows">${node.matrix
+           .map((name) => {
+             const row = RESOURCE_MATRIX.find((r) => r.name === name);
+             if (!row) return "";
+             const cells = row.vals
+               .map((v, i) => `<span class="cmap-csp-cell"><em>${CSP_COLS[i]}</em>${statusBadge(v)}</span>`)
+               .join("");
+             return `<div><div class="cmap-csp-name">${row.name}</div><div class="cmap-csp-cells">${cells}</div></div>`;
+           })
+           .join("")}</div>`
+      : "";
+    const bulletsHtml = node.bullets[currentLang].map((b) => `<li>${interpolate(b, tokens)}</li>`).join("");
+    const links = node.matrix
+      ? [...node.links, { label: { en: "Coverage matrix", ko: "지원 현황 표" }, url: "#coverage" }]
+      : node.links;
+
+    panel.innerHTML = `
+      <div>
+        <div class="inspector-eyebrow">${ko ? "제공 방식" : "PROVIDED VIA"} · ${node.how[currentLang]}</div>
+        <h3>${node.label[currentLang]}</h3>
+        <p class="inspector-desc">${interpolate(node.desc[currentLang], tokens)}</p>
+        <button type="button" class="cmap-back" data-cmap-back>← ${sc.label[currentLang]}</button>
+      </div>
+      <div>
+        ${availHtml}
+        <div class="inspector-block-title"${availHtml ? "" : ` style="margin-top:0;"`}>${ko ? "주요 기능" : "What you can do"}</div>
+        <ul class="inspector-list">${bulletsHtml}</ul>
+        <div class="inspector-links">${cmapLinksHtml(links)}</div>
+      </div>
+    `;
   }
 
   function renderAdopters() {
@@ -2633,6 +3436,7 @@
     applyStaticI18n(tokens);
     updateBilingualLinks();
     renderHeroTopology();
+    renderCapabilityMap(tokens);
     renderDemoSide();
     renderArchDiagram(tokens);
     renderArchInspector(tokens);
@@ -2784,6 +3588,33 @@
         e.stopPropagation();
         if (demoVideo.requestFullscreen) demoVideo.requestFullscreen();
         else if (demoVideo.webkitEnterFullscreen) demoVideo.webkitEnterFullscreen();
+      });
+    }
+
+    const cmapSection = document.getElementById("capability-map");
+    if (cmapSection) {
+      cmapSection.addEventListener("click", (e) => {
+        const pill = e.target.closest("[data-cmap-scenario]");
+        const nodeBtn = e.target.closest("[data-cmap-node]");
+        let refocus = "";
+        if (pill) {
+          activeCmapScenario = pill.getAttribute("data-cmap-scenario");
+          activeCmapNode = "";
+          refocus = `[data-cmap-scenario="${activeCmapScenario}"]`;
+        } else if (nodeBtn) {
+          const id = nodeBtn.getAttribute("data-cmap-node");
+          activeCmapNode = activeCmapNode === id ? "" : id;
+          refocus = `.cmap [data-cmap-node="${id}"]`;
+        } else if (e.target.closest("[data-cmap-back]")) {
+          refocus = `.cmap [data-cmap-node="${activeCmapNode}"]`;
+          activeCmapNode = "";
+        } else {
+          return;
+        }
+        renderCapabilityMap(buildTokens());
+        // The map is re-rendered, so hand keyboard focus back to the control that was used
+        const target = cmapSection.querySelector(refocus);
+        if (target) target.focus({ preventScroll: true });
       });
     }
 
