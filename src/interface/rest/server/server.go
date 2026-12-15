@@ -118,6 +118,9 @@ func RunServer() {
 	e.Use(middlewares.SlowRequestLogger(logfilter.APISkipPatterns, 2*time.Second))
 
 	e.Use(middleware.Recover())
+	e.Use(middlewares.RemoveMultipartTempFiles)
+	// Ahead of the request tracker, which reads the whole body into memory
+	e.Use(middlewares.LimitMultipartBody(rest_infra.TransferFileSizeLimit+1<<20, "/transferFile"))
 	// "*" (forward) and objectKey go on to CB-Spider as the client encoded them; the image handlers decode imageId themselves
 	e.Use(middlewares.DecodePathParams("*", "objectKey", "imageId"))
 	e.Use(middleware.GzipWithConfig(middleware.GzipConfig{

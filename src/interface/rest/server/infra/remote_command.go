@@ -140,6 +140,9 @@ func RestPostCmdInfra(c echo.Context) error {
 
 }
 
+// TransferFileSizeLimit is the largest file the transfer APIs accept (50MB).
+const TransferFileSizeLimit = int64(50 * 1024 * 1024)
+
 // RestPostFileToInfra godoc
 // @ID PostFileToInfra
 // @Summary Transfer a file to specified Infra
@@ -187,7 +190,7 @@ func RestPostFileToInfra(c echo.Context) error {
 	}
 
 	// File size validation
-	fileSizeLimit := int64(50 * 1024 * 1024) // (50MB limit)
+	fileSizeLimit := TransferFileSizeLimit
 	if file.Size > fileSizeLimit {
 		err := fmt.Errorf("file too large, max size is %v", fileSizeLimit)
 		return clientManager.EndRequestWithLog(c, err, nil)
@@ -270,7 +273,7 @@ func RestPostFileAndCmdToInfra(c echo.Context) error {
 		return clientManager.EndRequestWithLog(c, err, nil)
 	}
 
-	fileSizeLimit := int64(50 * 1024 * 1024) // 50MB
+	fileSizeLimit := TransferFileSizeLimit
 	if file.Size > fileSizeLimit {
 		err := fmt.Errorf("file too large, max size is %v bytes", fileSizeLimit)
 		return clientManager.EndRequestWithLog(c, err, nil)

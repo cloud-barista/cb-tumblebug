@@ -208,6 +208,15 @@ GW_VALUES_FLAG = $(if $(wildcard $(K8S_GW_VALUES)),-f $(K8S_GW_VALUES))
 ENVOY_GATEWAY_VERSION ?= v1.8.3
 # Local-source dev images (compose `build:` equivalent): one state file per component
 DEV_IMAGE_FLAGS = $(foreach f,$(wildcard deployments/helm/cb-tumblebug/values-dev-image-*.yaml),-f $(f))
+# Every local build adds to the host build cache and to the kind node image store, and kind turns
+# kubelet image GC off, so k-build removes what it replaced (k-prune does the same on demand).
+K_BUILD_CACHE_KEEP ?= 50GB
+K_DISK_WARN_PCT ?= 80
+K_DISK_STOP_PCT ?= 90
+# Shell snippet: $pct = used % and $avail = free KB of the filesystem that holds Docker's data
+K_DISK_STAT = droot=$$(docker info -f '{{.DockerRootDir}}' 2>/dev/null); [ -d "$$droot" ] || droot=/; \
+	pct=$$(df -P "$$droot" | awk 'NR==2{sub("%","",$$5); print $$5}'); \
+	avail=$$(df -P "$$droot" | awk 'NR==2{print $$4}')
 # Local assets/ overlaid via ConfigMap instead of the image copy (see k-assets)
 K8S_ASSETS_VALUES := deployments/helm/cb-tumblebug/values-dev-assets.yaml
 DEV_ASSETS_FLAG = $(if $(wildcard $(K8S_ASSETS_VALUES)),-f $(K8S_ASSETS_VALUES))
@@ -420,7 +429,8 @@ else
 		$(MAKE) --no-print-directory k-addons-configure; \
 	fi
 	@# Guard against stale dev-override state files (values-dev-assets.yaml / values-dev-image-*.yaml)
-	@# left on disk after a kind cluster recreation or docker image prune.
+	@# left on disk after a kind cluster recreation or docker image prune. A dev image the kind node
+	@# still holds stays in use even when the host copy was pruned.
 	@if [ -f $(K8S_ASSETS_VALUES) ] && ! $(KUBECTL) get configmap $(K8S_ASSETS_CM) -n $(K8S_NAMESPACE) >/dev/null 2>&1; then \
 		printf '%b\n' '$(KY)\xe2\x9a\xa0 Clearing stale $(K8S_ASSETS_VALUES)$(KX) $(KD)(ConfigMap $(K8S_ASSETS_CM) not found in cluster; re-apply with make k-assets if needed)$(KX)'; \
 		rm -f $(K8S_ASSETS_VALUES); \
@@ -429,17 +439,20 @@ else
 		[ -f "$$f" ] || continue; \
 		img=$$(awk '/:local-dev/{print $$2; exit}' "$$f"); \
 		[ -n "$$img" ] || continue; \
-		if ! docker image inspect "$$img" >/dev/null 2>&1; then \
+		ctx="$(K8S_CONTEXT)"; [ -n "$$ctx" ] || ctx=$$(kubectl config current-context 2>/dev/null); \
+		in_node=""; \
+		case "$$ctx" in kind-*) \
+			docker exec $(KIND_CLUSTER_NAME)-control-plane crictl images 2>/dev/null | awk '{print $$1":"$$2}' | grep -qF "$$img" && in_node=1 ;; \
+		esac; \
+		if [ -n "$$in_node" ]; then \
+			: ; \
+		elif ! docker image inspect "$$img" >/dev/null 2>&1; then \
 			printf '%b\n' "$(KY)\xe2\x9a\xa0 Clearing stale $$f$(KX) $(KD)($$img not found in local Docker; revert to published image)$(KX)"; \
 			rm -f "$$f"; \
 		else \
-			ctx="$(K8S_CONTEXT)"; [ -n "$$ctx" ] || ctx=$$(kubectl config current-context 2>/dev/null); \
 			case "$$ctx" in kind-*) \
-				repo="$${img%:*}"; tag="$${img##*:}"; \
-				if ! docker exec $(KIND_CLUSTER_NAME)-control-plane crictl images 2>/dev/null | awk '{print $$1":"$$2}' | grep -qF "$$repo:$$tag"; then \
-					printf '%b\n' "$(KD)Loading local dev image $$img into kind cluster '$(KIND_CLUSTER_NAME)'...$(KX)"; \
-					kind load docker-image --name $(KIND_CLUSTER_NAME) "$$img" >/dev/null 2>&1 || rm -f "$$f"; \
-				fi ;; \
+				printf '%b\n' "$(KD)Loading local dev image $$img into kind cluster '$(KIND_CLUSTER_NAME)'...$(KX)"; \
+				kind load docker-image --name $(KIND_CLUSTER_NAME) "$$img" >/dev/null 2>&1 || rm -f "$$f" ;; \
 			esac; \
 		fi; \
 	done
@@ -1098,6 +1111,13 @@ k-build: ## Build LOCAL source into the cluster (interactive menu if C= omitted;
 		for x in tb mapui mcp sp; do $(MAKE) --no-print-directory k-build C=$$x || exit 1; done; \
 		exit 0; \
 	fi; \
+	$(K_DISK_STAT); \
+	if [ "$${pct:-0}" -ge $(K_DISK_STOP_PCT) ] && [ -z "$(K_DISK_FORCE)" ]; then \
+		printf '%b\n' "$(KR)\xe2\x9c\x98 Disk is $$pct% full$(KX) (limit $(K_DISK_STOP_PCT)%): not building. Free space first (make k-prune), or pass K_DISK_FORCE=1"; \
+		exit 1; \
+	elif [ "$${pct:-0}" -ge $(K_DISK_WARN_PCT) ]; then \
+		printf '%b\n' "$(KY)\xe2\x9a\xa0 Disk is $$pct% full$(KX) $(KD)(builds stop at $(K_DISK_STOP_PCT)%; free space with: make k-prune)$(KX)"; \
+	fi; \
 	$(MAKE) --no-print-directory k-port-forward-save; \
 	case "$$comp" in \
 		cb-tumblebug|tb)      canon="cb-tumblebug"; ctx="."; key="tumblebug"; deploy="cb-tumblebug" ;; \
@@ -1113,16 +1133,47 @@ k-build: ## Build LOCAL source into the cluster (interactive menu if C= omitted;
 		echo "k-build loads images via 'kind load' — current context '$$ctxk' is not kind."; \
 		echo "For remote clusters push to a registry and set images.$$key2 instead."; exit 1 ;; \
 	esac; \
+	old=$$(docker image inspect -f '{{.Id}}' "$$img" 2>/dev/null | grep '^sha256:' || true); \
 	echo "Building $$img from $$ctx2 ..."; \
 	docker build -t "$$img" "$$ctx2" && \
+	{ new=$$(docker image inspect -f '{{.Id}}' "$$img" 2>/dev/null | grep '^sha256:' || true); \
+	  if [ -n "$$old" ] && [ "$$old" != "$$new" ]; then docker image rm "$$old" >/dev/null 2>&1 || true; fi; } && \
 	kind load docker-image --name $(KIND_CLUSTER_NAME) "$$img" && \
 	printf 'images:\n  %s: %s\n' "$$key2" "$$img" > deployments/helm/cb-tumblebug/values-dev-image-$$canon.yaml && \
 	$(MAKE) --no-print-directory k-up PF_DEFER=1 && \
 	echo "Restarting deploy/$$deploy2 to pick up the rebuilt image..." && \
 	$(KUBECTL) rollout restart deploy/$$deploy2 -n $(K8S_NAMESPACE) && \
 	$(KUBECTL) rollout status deploy/$$deploy2 -n $(K8S_NAMESPACE) --timeout=600s && \
-	echo "Local build active for $$canon (persists across k-up). Revert: make k-build-off C=$$canon"
+	echo "Local build active for $$canon (persists across k-up). Revert: make k-build-off C=$$canon"; \
+	rc=$$?; \
+	$(MAKE) --no-print-directory k-prune || true; \
+	exit $$rc
 	@$(MAKE) --no-print-directory k-port-forward-restore
+
+k-prune: ## Free disk used by local builds: image references 'kind load' left in the kind node(s) + host build cache above K_BUILD_CACHE_KEEP (DRY=1 previews)
+	@$(K_DISK_STAT); before="$$avail"; \
+	for n in $$(kind get nodes --name $(KIND_CLUSTER_NAME) 2>/dev/null); do \
+		refs=$$(docker exec "$$n" ctr -n k8s.io images ls -q 2>/dev/null | grep -E '^import-[0-9]{4}-[0-9]{2}-[0-9]{2}@sha256:' || true); \
+		[ -n "$$refs" ] || continue; \
+		cnt=$$(printf '%s\n' "$$refs" | wc -l | tr -d ' '); \
+		if [ -n "$(DRY)" ]; then \
+			echo "[dry-run] $$n: would remove $$cnt image reference(s) left by 'kind load' (tagged images stay)"; \
+			continue; \
+		fi; \
+		echo "Removing $$cnt image reference(s) left by 'kind load' from $$n (tagged images stay) ..."; \
+		printf '%s\n' "$$refs" | docker exec -i "$$n" xargs -r ctr -n k8s.io images rm --sync >/dev/null || \
+			printf '%b\n' "$(KY)\xe2\x9a\xa0 Some old image references could not be removed from $$n$(KX)"; \
+	done; \
+	if [ -n "$(K_BUILD_CACHE_KEEP)" ]; then \
+		flag=--keep-storage; docker builder prune --help 2>/dev/null | grep -q -- '--reserved-space' && flag=--reserved-space; \
+		if [ -n "$(DRY)" ]; then \
+			echo "[dry-run] host build cache: would trim to $(K_BUILD_CACHE_KEEP) (now $$(docker system df 2>/dev/null | awk '/^Build Cache/{print $$5}'))"; \
+		elif ! docker builder prune -f $$flag $(K_BUILD_CACHE_KEEP) >/dev/null; then \
+			printf '%b\n' "$(KY)\xe2\x9a\xa0 Host build cache was not trimmed$(KX) $(KD)(docker builder prune -f $$flag $(K_BUILD_CACHE_KEEP) failed)$(KX)"; \
+		fi; \
+	fi; \
+	$(K_DISK_STAT); \
+	echo "Disk: $$pct% used, $$(( avail / 1048576 )) GB free (freed about $$(( (avail - before) / 1048576 )) GB)"
 
 k-build-off: ## Revert to published images (C=tb|mapui|mcp|sp for one; omit C for all), then run k-up to apply
 	@case "$(C)" in \
@@ -1488,6 +1539,7 @@ help: ## Display this help screen
 	@echo -e "  \033[36mk-gateway-forward\033[0m      Alias: k-port-forward PF_MODE=gateway (:8080/+:8443)"
 	@echo -e "  \033[36mk-build\033[0m                Interactive local build picker (or k-build C=tb|mapui|mcp|sp|all / k-build-tb)"
 	@echo -e "  \033[36mk-build-off [C=]\033[0m       Revert to published images"
+	@echo -e "  \033[36mk-prune [DRY=1]\033[0m        Free disk used by local builds (old kind-node images, host build cache)"
 	@echo -e "  \033[36mk-assets / k-assets-off\033[0m   Apply LOCAL assets/ (cloudinfo.yaml etc.) without an image rebuild"
 	@echo "  (aliases: make up/init/down TARGET=k8s)"
 	@echo ""
@@ -1513,4 +1565,4 @@ help: ## Display this help screen
 	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # ===== PHONY targets (not actual files) =====
-.PHONY: default run clean clean-all swag swagger init r-init init-profile compose compose-down logs status ps clean-db backup-assets restore-assets up down set-versions k-tunnel k-tunnel-stop ssh ssh-config gen-cred enc-cred dec-cred bcrypt certs help k-prereqs r-k-up k-up k-init k-down k-clean k-status k-ps k-images k-logs k-port-forward k-port-forward-stop k-port-forward-save k-port-forward-restore k-token k-mcp-on k-mcp-off k-mcp-client-info k-info k-agentgateway-on k-agentgateway-off k-mcp-auth-on k-mcp-auth-off k-mcp-token k-gateway-on k-gateway-off k-gateway-tls-on k-gateway-tls-off k-gateway-forward k-build k-build-tb k-build-mapui k-build-mcp k-build-sp k-build-off k-assets k-assets-off k-observability-on k-observability-off k-diagnose k-preflight-host k-diagnose-host k-up-apply k-addons-configure k-gateway-install k-mcp-authkey
+.PHONY: default run clean clean-all swag swagger init r-init init-profile compose compose-down logs status ps clean-db backup-assets restore-assets up down set-versions k-tunnel k-tunnel-stop ssh ssh-config gen-cred enc-cred dec-cred bcrypt certs help k-prereqs r-k-up k-up k-init k-down k-clean k-status k-ps k-images k-logs k-port-forward k-port-forward-stop k-port-forward-save k-port-forward-restore k-token k-mcp-on k-mcp-off k-mcp-client-info k-info k-agentgateway-on k-agentgateway-off k-mcp-auth-on k-mcp-auth-off k-mcp-token k-gateway-on k-gateway-off k-gateway-tls-on k-gateway-tls-off k-gateway-forward k-build k-build-tb k-build-mapui k-build-mcp k-build-sp k-build-off k-prune k-assets k-assets-off k-observability-on k-observability-off k-diagnose k-preflight-host k-diagnose-host k-up-apply k-addons-configure k-gateway-install k-mcp-authkey

@@ -204,12 +204,25 @@ make k-build C=cb-mapui       # build ../cb-mapui
 make k-build C=mcp            # build src/interface/mcp
 make k-build-sp               # build ../cb-spider (occasional)
 make k-build-off              # back to published images (C=<comp> for one)
+make k-prune                  # free disk used by earlier builds (DRY=1 previews)
 ```
 
 Each run rebuilds the image, `kind load`s it, pins it via a persistent local
 values file (survives `k-up`), and restarts the deployment. kind-only — on
 remote clusters push to a registry and set `images.<component>` instead.
 For watch-loop workflows consider Skaffold/Tilt on top of the same chart.
+
+Each build leaves a previous image on the host and in the kind node, plus build
+cache, and kind turns kubelet image GC off, so nothing reclaims them on its
+own. `k-build` therefore ends with `k-prune`: it removes the image it replaced,
+removes the references `kind load` left in the node, and trims the host build
+cache to `K_BUILD_CACHE_KEEP` (default `50GB`; empty skips it). `k-build` warns
+when the disk is `K_DISK_WARN_PCT` (80) percent full and refuses to build at
+`K_DISK_STOP_PCT` (90) unless `K_DISK_FORCE=1` is set.
+
+After a cleanup `crictl images` in the node keeps listing the removed images as
+`import-<date>  <none>` rows until the node's containerd restarts; they use no
+disk. `ctr -n k8s.io images ls` and `du` show what is really there.
 
 ## Profiles
 
