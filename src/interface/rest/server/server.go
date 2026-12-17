@@ -635,6 +635,9 @@ func RunServer() {
 	g.GET("/:nsId/k8sCluster/:k8sClusterId/kubeconfig", rest_resource.RestGetK8sClusterKubeconfig,
 		middleware.TimeoutWithConfig(timeoutConfig),
 		middleware.RateLimiter(middleware.NewRateLimiterMemoryStore(2)))
+	// No TimeoutWithConfig (deprecated): each CB-Spider call is bounded by its own 30s client timeout
+	g.POST("/:nsId/k8sCluster/kubeconfig", rest_resource.RestPostMergedKubeconfig,
+		middleware.RateLimiter(middleware.NewRateLimiterMemoryStore(2)))
 
 	e.POST("/tumblebug/k8sClusterRecommendNode", rest_resource.RestRecommendK8sNode)
 	e.POST("/tumblebug/k8sClusterDynamicCheckRequest", rest_resource.RestPostK8sClusterDynamicCheckRequest)
