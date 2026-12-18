@@ -665,6 +665,10 @@ func RunServer() {
 	g.GET("/:nsId/k8sCluster/:k8sClusterId/autoscaler", rest_resource.RestGetK8sClusterAutoscaler)
 	g.PUT("/:nsId/k8sCluster/:k8sClusterId/autoscaler", rest_resource.RestPutK8sClusterAutoscaler)
 
+	// K8s node group labels and taints (CSP node group configuration via CB-Spider)
+	g.GET("/:nsId/k8sCluster/:k8sClusterId/k8sNodeGroup/:k8sNodeGroupName/labels", rest_resource.RestGetK8sNodeGroupLabels)
+	g.PUT("/:nsId/k8sCluster/:k8sClusterId/k8sNodeGroup/:k8sNodeGroupName/labels", rest_resource.RestPutK8sNodeGroupLabels)
+
 	// K8s storage (abstract storage types; CSP side via CB-Spider only, cluster-internal objects as manifests)
 	g.GET("/:nsId/k8sCluster/:k8sClusterId/storageDriver", rest_resource.RestGetAllK8sClusterStorageDriver)
 	g.PUT("/:nsId/k8sCluster/:k8sClusterId/storageDriver", rest_resource.RestPutK8sClusterStorageDriver)
