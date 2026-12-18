@@ -36,7 +36,7 @@
 
 ### 📚 Documentation & Resources
 
-- [📖 Overview](https://github.com/cloud-barista/cb-tumblebug/wiki/CB‐Tumblebug-Overview) | [✨ Features](https://github.com/cloud-barista/cb-tumblebug/tree/main/docs/feature_guide) | [🏗️ Architecture](https://github.com/cloud-barista/cb-tumblebug/wiki/CB‐Tumblebug-Architecture)
+- [🌐 Project Website](https://cloud-barista.github.io/cb-tumblebug/) | [📖 Overview](https://github.com/cloud-barista/cb-tumblebug/wiki/CB‐Tumblebug-Overview) | [✨ Feature Guides](docs/feature_guide/README.md) | [🚀 Use Cases (EN/KO)](docs/usecase/README.md) | [🏗️ Architecture](https://github.com/cloud-barista/cb-tumblebug/wiki/CB‐Tumblebug-Architecture)
 - [☁️ Supported Cloud Providers & Resources](https://docs.google.com/spreadsheets/d/1idBoaTxEMzuVACKUIMIE9OY1rPO-7yZ0y7Rs1dBG0og/edit?usp=sharing)
 
   ![Multi-Cloud Support Matrix](https://github.com/user-attachments/assets/95dfda0e-cf56-4d09-95ea-e86df83f0754)
@@ -70,18 +70,37 @@ the titles of Issues, Pull Requests, and Commits, while accommodating local lang
 
 ### 🌟 Featured Use Cases
 
-**🤖 NEW: AI-Powered Multi-Cloud Management**
+**🧠 Autonomous Agentic AI — Hermes Agent Multi-Cloud PoC**
 
-- Control CB-Tumblebug through AI assistants like Claude and VS Code
-- Natural language interface for infrastructure provisioning and management using MCP (Model Context Protocol)
-- Streamable HTTP transport for modern MCP compatibility
-- [📖 MCP Server Guide](src/interface/mcp/README.md) | [🚀 Quick Start](src/interface/mcp/README.md#-quick-start-with-docker-compose-recommended)
+- Reproducible deployment of [Nous Research Hermes Agent](https://github.com/NousResearch/hermes-agent) across AWS, Azure, GCP, and OpenStack using CB-Tumblebug & CB-MapUI
+- Connects to local multi-cloud vLLM/Ollama GPUs or OpenRouter with secure SSH-tunneled WebUI, persistent memory, and skill execution
+- [📘 Guide (EN)](docs/usecase/en/hermes-agent.md) | [📗 가이드 (KO)](docs/usecase/ko/hermes-agent.md) | [📜 Deploy Script](scripts/usecases/llm/deployHermesAgent.sh)
 
-**🎮 GPU-Powered Multi-Cloud LLM Deployment**
+**🤖 AI-Powered Multi-Cloud Management (MCP Server & Federation)**
+
+- Control CB-Tumblebug through AI assistants like Claude, VS Code, and autonomous agents with 3-tier FinOps guardrails
+- Natural language interface for infrastructure provisioning and management using MCP (Model Context Protocol, Streamable HTTP)
+- Federate multiple MCP servers and AI model registries behind `agentgateway` on multi-cloud Kubernetes
+- [📖 MCP Server Guide](src/interface/mcp/README.md) | [🚀 Quick Start](src/interface/mcp/README.md#-quick-start-with-docker-compose-recommended) | [🌐 Federated MCP (EN](docs/usecase/en/mcp-agentgateway.md) / [KO)](docs/usecase/ko/mcp-agentgateway.md)
+
+**🎮 GPU-Powered Multi-Cloud LLM Serving, KServe & Benchmarking**
 [![Multi-Cloud LLMs in parallel](https://github.com/cloud-barista/cb-tumblebug/assets/5966944/e15feb67-ba02-4066-af62-d9f8e8330a63)](https://www.youtube.com/watch?v=SD9ZoT_OZpQ)
 
-- Deploy GPU instances across multiple clouds for AI/ML workloads
-- [🧠 LLM Scripts & Examples](https://github.com/cloud-barista/cb-tumblebug/tree/main/scripts/usecases/llm)
+- Provision heterogeneous NVIDIA/AMD GPUs across clouds for vLLM, Ollama, Open WebUI, KServe (MIG/Time-Slicing), and distributed `llm-d` inference
+- [📘 LLM Serving (EN](docs/usecase/en/llm-serving.md) / [KO)](docs/usecase/ko/llm-serving.md) | [📊 GPU Benchmark (EN](docs/usecase/en/llm-benchmark-telemetry.md) / [KO)](docs/usecase/ko/llm-benchmark-telemetry.md) | [☸️ KServe (EN](docs/usecase/en/kserve-model-serving.md) / [KO)](docs/usecase/ko/kserve-model-serving.md) | [⚡ llm-d (EN](docs/usecase/en/llm-distributed-inference-llmd.md) / [KO)](docs/usecase/ko/llm-distributed-inference-llmd.md) | [🧠 Scripts](scripts/usecases/llm)
+
+#### 🏆 Flagship Multi-Cloud Use Cases ([Browse All 15 Guides](docs/usecase/README.md))
+
+| Use Case | Highlights | Docs |
+| :--- | :--- | :---: |
+| **Hermes Agent Multi-Cloud PoC** | Reproducible autonomous AI agent + WebUI + vLLM/OpenRouter across CSPs | [EN](docs/usecase/en/hermes-agent.md) · [KO](docs/usecase/ko/hermes-agent.md) |
+| **Multi-Cloud LLM Serving** | NVIDIA/AMD GPU drivers, vLLM, Ollama, Open WebUI hub & image generation | [EN](docs/usecase/en/llm-serving.md) · [KO](docs/usecase/ko/llm-serving.md) |
+| **Heterogeneous GPU Benchmark** | TTFT, TPOT, throughput & cost/1M tokens with Prometheus, DCGM & Grafana | [EN](docs/usecase/en/llm-benchmark-telemetry.md) · [KO](docs/usecase/ko/llm-benchmark-telemetry.md) |
+| **Distributed LLM Inference (`llm-d`)** | Prefill/Decode disaggregation & KV-cache-aware routing on Gateway API | [EN](docs/usecase/en/llm-distributed-inference-llmd.md) · [KO](docs/usecase/ko/llm-distributed-inference-llmd.md) |
+| **Multi-Cloud Kubernetes & Mesh** | Cross-CSP `kubeadm`, WireGuard mesh, Cilium eBPF/Hubble, Headlamp & OTel | [EN](docs/usecase/en/kubernetes-multicloud-cluster.md) · [KO](docs/usecase/ko/kubernetes-multicloud-cluster.md) |
+| **KServe & GPU Sharing** | Kubernetes-native model serving, NVIDIA MIG/Time-Slicing & Model Registry | [EN](docs/usecase/en/kserve-model-serving.md) · [KO](docs/usecase/ko/kserve-model-serving.md) |
+| **Federated MCP (`agentgateway`)** | Unified governed MCP gateway & AI model registry on Kubernetes | [EN](docs/usecase/en/mcp-agentgateway.md) · [KO](docs/usecase/ko/mcp-agentgateway.md) |
+| **Nested OpenStack ("Clouds on Clouds")** | Public-cloud bare-metal OpenStack → runtime CSP onboarding → nested K8s | [EN](docs/usecase/en/openstack-nested-cloud.md) · [KO](docs/usecase/ko/openstack-nested-cloud.md) |
 
 ---
 
@@ -640,21 +659,28 @@ curl -X POST "http://localhost:1323/tumblebug/ns/default/infra" \
 
 ### Multi-Cloud Infrastructure Use Cases
 
-#### Deploying an Infra Xonotic (3D FPS) Game Server
+CB-Tumblebug provides **15 end-to-end multi-cloud use cases** with executable scripts under [`scripts/usecases/`](scripts/usecases), interactive automation via **CB-MapUI**, and bilingual guides in [`docs/usecase/`](docs/usecase/README.md) ([English](docs/usecase/en/README.md) · [한국어](docs/usecase/ko/README.md)):
 
-- [Deploy Xonotic game servers on Infra](https://github.com/cloud-barista/cb-tumblebug/wiki/Deploy-Xonotic-game-sever-in-a-Cloud-via-CB-Tumblebug)
-
-#### Distributed Deployment of Infra Weave Scope Cluster Monitoring
-
-- [Install Weave Scope cluster on Infra](https://github.com/cloud-barista/cb-tumblebug/wiki/Infra-WeaveScope-deployment)
-
-#### Deploying Infra Jitsi Video Conferencing
-
-- [Install Jitsi video conferencing on Infra](https://github.com/cloud-barista/cb-tumblebug/wiki/Infra-Jitsi-deployment)
-
-#### Automatic Configuration of Infra Ansible Execution Environment
-
-- [Automatically configure Ansible execution environment on Infra](https://github.com/cloud-barista/cb-tumblebug/wiki/Infra-Ansible-deployment)
+- **Agentic AI & LLM Serving**
+  - **Hermes Agent Multi-Cloud PoC**: [EN](docs/usecase/en/hermes-agent.md) | [KO](docs/usecase/ko/hermes-agent.md)
+  - **Multi-Cloud LLM Serving (vLLM, Ollama, Open WebUI)**: [EN](docs/usecase/en/llm-serving.md) | [KO](docs/usecase/ko/llm-serving.md)
+  - **Heterogeneous GPU LLM Benchmark & Telemetry**: [EN](docs/usecase/en/llm-benchmark-telemetry.md) | [KO](docs/usecase/ko/llm-benchmark-telemetry.md)
+  - **Distributed LLM Inference (`llm-d`)**: [EN](docs/usecase/en/llm-distributed-inference-llmd.md) | [KO](docs/usecase/ko/llm-distributed-inference-llmd.md)
+- **Cloud-Native, MLOps & Distributed Computing**
+  - **Multi-Cloud Kubernetes, Cilium Hubble & WireGuard**: [EN](docs/usecase/en/kubernetes-multicloud-cluster.md) | [KO](docs/usecase/ko/kubernetes-multicloud-cluster.md)
+  - **KServe Model Serving, GPU MIG & Time-Slicing**: [EN](docs/usecase/en/kserve-model-serving.md) | [KO](docs/usecase/ko/kserve-model-serving.md)
+  - **Federated MCP & Model Registry (`agentgateway`)**: [EN](docs/usecase/en/mcp-agentgateway.md) | [KO](docs/usecase/ko/mcp-agentgateway.md)
+  - **Ray Distributed AI & Python Computing**: [EN](docs/usecase/en/ray-distributed-computing.md) | [KO](docs/usecase/ko/ray-distributed-computing.md)
+- **Nested Private Cloud & Distributed Storage**
+  - **Nested OpenStack ("Clouds on Clouds")**: [EN](docs/usecase/en/openstack-nested-cloud.md) | [KO](docs/usecase/ko/openstack-nested-cloud.md)
+  - **Ceph Distributed Storage Cluster**: [EN](docs/usecase/en/ceph-distributed-storage.md) | [KO](docs/usecase/ko/ceph-distributed-storage.md)
+- **Observability, Web & Real-Time Applications**
+  - **Elastic Stack (ELK) Centralized Logging**: [EN](docs/usecase/en/elastic-stack-logging.md) | [KO](docs/usecase/ko/elastic-stack-logging.md)
+  - **Weave Scope Cluster Topology Monitoring**: [EN](docs/usecase/en/weavescope-topology-monitoring.md) | [KO](docs/usecase/ko/weavescope-topology-monitoring.md) ([Legacy Wiki](https://github.com/cloud-barista/cb-tumblebug/wiki/Infra-WeaveScope-deployment))
+  - **Jitsi Multi-Cloud Video Conferencing**: [EN](docs/usecase/en/jitsi-video-conferencing.md) | [KO](docs/usecase/ko/jitsi-video-conferencing.md) ([Legacy Wiki](https://github.com/cloud-barista/cb-tumblebug/wiki/Infra-Jitsi-deployment))
+  - **NGINX Web Hosting & Load Balancing**: [EN](docs/usecase/en/nginx-web-hosting.md) | [KO](docs/usecase/ko/nginx-web-hosting.md)
+  - **Xonotic Multi-Region 3D FPS Game Server**: [EN](docs/usecase/en/xonotic-game-server.md) | [KO](docs/usecase/ko/xonotic-game-server.md) ([Legacy Wiki](https://github.com/cloud-barista/cb-tumblebug/wiki/Deploy-Xonotic-game-sever-in-a-Cloud-via-CB-Tumblebug))
+  - **Ansible Execution Environment (Legacy Wiki)**: [Wiki Guide](https://github.com/cloud-barista/cb-tumblebug/wiki/Infra-Ansible-deployment)
 
 ---
 

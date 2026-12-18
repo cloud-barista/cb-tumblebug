@@ -46,6 +46,8 @@ CTX_LEN=""                # empty = auto-fit to GPU VRAM (or model default on ol
 API_KEY=""
 TP_SIZE=""                # empty = use every GPU on the VM
 CHECK_ONLY="false"
+ENFORCE_EAGER="auto"      # auto (default: nvidia=on, amd=off) | true | false
+FORCE_RESTART="false"
 
 usage() {
   echo "Usage: bash servevLLM.sh --model MODEL [OPTIONS]"
@@ -63,6 +65,9 @@ usage() {
   echo "  --tp N              Tensor parallel size / GPUs to use (default: all GPUs on the VM)"
   echo "  --tool-parser NAME  Tool-call parser (default: guessed from the model name)"
   echo "  --no-tools          Do not enable tool calling"
+  echo "  --enforce-eager     Force --enforce-eager on vLLM (NVIDIA or AMD)"
+  echo "  --no-enforce-eager  Disable --enforce-eager (enable CUDA/HIP graphs)"
+  echo "  --restart           Force restart even if the same model is running"
   echo "  --check-access      Only verify the model is reachable on HuggingFace, then exit"
   echo ""
   echo "Recommended models:"
@@ -84,6 +89,9 @@ while [[ "$#" -gt 0 ]]; do
     --tp)       TP_SIZE="${2:?Error: --tp requires a value}";           shift 2 ;;
     --tool-parser) TOOL_PARSER="${2?Error: --tool-parser requires an argument}"; USER_SET_TOOL_PARSER="true"; shift 2 ;;
     --no-tools) ENABLE_TOOLS="false";                                   shift 1 ;;
+    --enforce-eager) ENFORCE_EAGER="true";                              shift 1 ;;
+    --no-enforce-eager) ENFORCE_EAGER="false";                          shift 1 ;;
+    --restart)  FORCE_RESTART="true";                                   shift 1 ;;
     --check-access) CHECK_ONLY="true";                                  shift 1 ;;
     -h|--help)  usage 0 ;;
     *)
@@ -346,9 +354,14 @@ wait_for_server() {
   return 1
 }
 
-# Check if same model is already running
+# Check if same model is already running (unless --restart was requested)
 RUNNING_MODEL=$(get_running_model)
-if [ "$RUNNING_MODEL" = "$MODEL_NAME" ]; then
+if [ "$FORCE_RESTART" = "true" ]; then
+  if [ -n "$RUNNING_MODEL" ] || pgrep -f "(vllm serve|vllm\.entrypoints\.openai\.api_server)" >/dev/null 2>&1; then
+    echo "Restart requested (--restart). Stopping existing vLLM server..."
+    stop_vllm_server
+  fi
+elif [ "$RUNNING_MODEL" = "$MODEL_NAME" ]; then
   # Verify server is actually responding
   if [ "$(check_health)" = "200" ]; then
     echo "Model '$MODEL_NAME' is already running and healthy."
@@ -471,16 +484,17 @@ if [ "$ENABLE_TOOLS" = "true" ]; then
   fi
 fi
 
-if [ "$GPU_TYPE" = "nvidia" ]; then
+if [ "$ENFORCE_EAGER" = "true" ] || { [ "$ENFORCE_EAGER" = "auto" ] && [ "$GPU_TYPE" = "nvidia" ]; }; then
   # vLLM 0.23+ always uses the v1 engine (VLLM_USE_V1=0 is ignored).
-  # The v1 engine spawns engine-core processes that run Triton JIT compilation on
-  # first use; this can take several minutes, causing the engine-core startup
-  # timeout to expire.  --enforce-eager skips CUDA graph / Triton compilation so
-  # the server starts reliably.  Inference throughput is lower but correct.
-  # Guard with cached --help output to stay compatible with older pinned vLLM versions.
+  # --enforce-eager skips CUDA graph / Triton compilation for fast startup,
+  # but adds host-CPU launch overhead at low concurrency. Pass --no-enforce-eager
+  # for steady-state CUDA/HIP graph benchmarking.
   if echo "$VLLM_HELP_OUT" | grep -q -- '--enforce-eager'; then
     VLLM_CMD_ARGS+=(--enforce-eager)
+    echo "Execution mode: --enforce-eager (graphs disabled)"
   fi
+else
+  echo "Execution mode: CUDA/HIP graphs enabled (--no-enforce-eager)"
 fi
 
 # Last-resort port cleanup: handles orphaned vLLM/Python/Ray processes when

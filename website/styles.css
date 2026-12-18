@@ -2176,6 +2176,11 @@ a {
   color: var(--text);
 }
 
+.pill-tab:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
 .pill-tab.active {
   background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.24));
   border-color: var(--cyan);
