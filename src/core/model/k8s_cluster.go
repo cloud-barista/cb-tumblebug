@@ -506,6 +506,46 @@ type K8sClusterKubeconfigResponse struct {
 	Kubeconfig string `json:"kubeconfig" example:"apiVersion: v1\nkind: Config\n..."`
 }
 
+// K8sMergedKubeconfigReq selects the K8sClusters of one namespace for a merged kubeconfig.
+// With neither k8sClusterIds nor labelSelector, every Active K8sCluster in the namespace is selected.
+type K8sMergedKubeconfigReq struct {
+	// K8sClusterIds lists the clusters to include. A listed cluster that is missing or not Active is reported as failed.
+	K8sClusterIds []string `json:"k8sClusterIds,omitempty" example:"k8scluster01,k8scluster02"`
+	// LabelSelector selects Active clusters by label when k8sClusterIds is empty.
+	LabelSelector string `json:"labelSelector,omitempty" example:"env=prod"`
+	// AuthMode selects how each cluster authenticates.
+	// token (default): exec-based credentials are replaced by a short-lived bearer token, so no CSP CLI is needed.
+	// native: the CSP native kubeconfig is returned as is; its exec plugin needs the CSP CLI and credentials on the client.
+	// A cluster without CSP native credentials in CB-Spider (e.g. NCP) is reported as failed.
+	AuthMode string `json:"authMode,omitempty" enums:"token,native" default:"token"`
+}
+
+// K8sMergedKubeconfigEntry reports how one cluster was added to a merged kubeconfig.
+type K8sMergedKubeconfigEntry struct {
+	K8sClusterId string `json:"k8sClusterId" example:"k8scluster01"`
+	ProviderName string `json:"providerName,omitempty" example:"aws"`
+	RegionName   string `json:"regionName,omitempty" example:"ap-northeast-2"`
+	// ContextName is the context of this cluster in the merged kubeconfig: {nsId}/{k8sClusterId}
+	ContextName string `json:"contextName,omitempty" example:"default/k8scluster01"`
+	// AuthMode is how the user entry authenticates: token (short-lived bearer token), static (as issued by the CSP) or native (CSP exec plugin)
+	AuthMode string `json:"authMode,omitempty" enums:"token,static,native"`
+	// ExpirationTimestamp is when the bearer token expires (token mode only)
+	ExpirationTimestamp string `json:"expirationTimestamp,omitempty" example:"2026-12-16T05:15:00Z"`
+	Status              string `json:"status" enums:"ok,failed"`
+	Error               string `json:"error,omitempty"`
+}
+
+// K8sMergedKubeconfigResponse holds a merged kubeconfig with one context per cluster, and the result of each cluster.
+type K8sMergedKubeconfigResponse struct {
+	// Kubeconfig holds the clusters with status ok. It is empty when none succeeded.
+	Kubeconfig string `json:"kubeconfig" example:"apiVersion: v1\nkind: Config\n..."`
+	// EarliestExpirationTimestamp is the first time a bearer token in Kubeconfig expires
+	EarliestExpirationTimestamp string                     `json:"earliestExpirationTimestamp,omitempty" example:"2026-12-16T05:15:00Z"`
+	Clusters                    []K8sMergedKubeconfigEntry `json:"clusters"`
+	Succeeded                   int                        `json:"succeeded"`
+	Failed                      int                        `json:"failed"`
+}
+
 // K8sClusterConnectionConfigCandidatesReq is struct for a request to check requirements to create a new K8sCluster instance dynamically (with default resource option)
 type K8sClusterConnectionConfigCandidatesReq struct {
 	// SpecId is field for id of a spec in common namespace

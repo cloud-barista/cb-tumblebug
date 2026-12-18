@@ -10617,6 +10617,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/model.SimpleMsg'
       x-codegen-request-body-name: upgradeK8sClusterReq
+  /ns/{nsId}/k8sCluster/kubeconfig:
+    post:
+      tags:
+      - "[Kubernetes] Cluster Management"
+      summary: Get one kubeconfig for several K8sClusters
+      description: |-
+        Merge the kubeconfigs of K8sClusters in a namespace into one kubeconfig, with one context per cluster named {nsId}/{k8sClusterId}.
+        Select clusters by k8sClusterIds or labelSelector; with neither, every Active K8sCluster in the namespace is included.
+        authMode token (default) replaces exec-based credentials with short-lived bearer tokens, so kubectl, Helm or Ansible work without CSP CLIs or access to the CB-Spider host. Fetch a new kubeconfig after earliestExpirationTimestamp.
+        authMode native returns the CSP native credentials, whose exec plugins need the CSP CLI and credentials on the client. A cluster without CSP native credentials in CB-Spider (e.g. NCP) is reported as failed.
+        A cluster that fails is reported in clusters and left out of the kubeconfig. The response holds credentials and is not kept in the request history.
+      operationId: PostMergedKubeconfig
+      parameters:
+      - name: nsId
+        in: path
+        description: Namespace ID
+        required: true
+        schema:
+          type: string
+          default: default
+      - name: x-request-id
+        in: header
+        description: Custom request ID for tracking
+        schema:
+          type: string
+      - name: x-credential-holder
+        in: header
+        description: "Credential holder ID for selecting which credentials to use\
+          \ (default: system default holder)"
+        schema:
+          type: string
+      requestBody:
+        description: Clusters to include and how they authenticate
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/model.K8sMergedKubeconfigReq'
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.K8sMergedKubeconfigResponse'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+      x-codegen-request-body-name: k8sMergedKubeconfigReq
   /ns/{nsId}/k8sCluster/template/{templateId}:
     post:
       tags:
@@ -26869,6 +26927,95 @@ components:
           type: integer
           description: Scanned is the number of CSP disks examined
           example: 12
+    model.K8sMergedKubeconfigEntry:
+      type: object
+      properties:
+        authMode:
+          type: string
+          description: "AuthMode is how the user entry authenticates: token (short-lived\
+            \ bearer token), static (as issued by the CSP) or native (CSP exec plugin)"
+          enum:
+          - token
+          - static
+          - native
+        contextName:
+          type: string
+          description: "ContextName is the context of this cluster in the merged kubeconfig:\
+            \ {nsId}/{k8sClusterId}"
+          example: default/k8scluster01
+        error:
+          type: string
+        expirationTimestamp:
+          type: string
+          description: ExpirationTimestamp is when the bearer token expires (token
+            mode only)
+          example: 2026-12-16T05:15:00Z
+        k8sClusterId:
+          type: string
+          example: k8scluster01
+        providerName:
+          type: string
+          example: aws
+        regionName:
+          type: string
+          example: ap-northeast-2
+        status:
+          type: string
+          enum:
+          - ok
+          - failed
+    model.K8sMergedKubeconfigReq:
+      type: object
+      properties:
+        authMode:
+          type: string
+          description: |-
+            AuthMode selects how each cluster authenticates.
+            token (default): exec-based credentials are replaced by a short-lived bearer token, so no CSP CLI is needed.
+            native: the CSP native kubeconfig is returned as is; its exec plugin needs the CSP CLI and credentials on the client.
+            A cluster without CSP native credentials in CB-Spider (e.g. NCP) is reported as failed.
+          default: token
+          enum:
+          - token
+          - native
+        k8sClusterIds:
+          type: array
+          description: K8sClusterIds lists the clusters to include. A listed cluster
+            that is missing or not Active is reported as failed.
+          example:
+          - k8scluster01
+          - k8scluster02
+          items:
+            type: string
+        labelSelector:
+          type: string
+          description: LabelSelector selects Active clusters by label when k8sClusterIds
+            is empty.
+          example: env=prod
+    model.K8sMergedKubeconfigResponse:
+      type: object
+      properties:
+        clusters:
+          type: array
+          items:
+            $ref: '#/components/schemas/model.K8sMergedKubeconfigEntry'
+        earliestExpirationTimestamp:
+          type: string
+          description: EarliestExpirationTimestamp is the first time a bearer token
+            in Kubeconfig expires
+          example: 2026-12-16T05:15:00Z
+        failed:
+          type: integer
+        kubeconfig:
+          type: string
+          description: Kubeconfig holds the clusters with status ok. It is empty when
+            none succeeded.
+          example: |-
+            apiVersion: v1
+            kind: Config
+            ...
+        succeeded:
+          type: integer
     model.K8sMultiClusterDynamicReq:
       required:
       - clusters

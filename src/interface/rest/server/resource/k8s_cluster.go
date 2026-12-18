@@ -471,6 +471,46 @@ func RestGetK8sClusterKubeconfig(c echo.Context) error {
 	return clientManager.EndRequestWithLog(c, err, res)
 }
 
+// RestPostMergedKubeconfig func is a rest api wrapper for GetMergedKubeconfig.
+// RestPostMergedKubeconfig godoc
+// @ID PostMergedKubeconfig
+// @Summary Get one kubeconfig for several K8sClusters
+// @Description Merge the kubeconfigs of K8sClusters in a namespace into one kubeconfig, with one context per cluster named {nsId}/{k8sClusterId}.
+// @Description Select clusters by k8sClusterIds or labelSelector; with neither, every Active K8sCluster in the namespace is included.
+// @Description authMode token (default) replaces exec-based credentials with short-lived bearer tokens, so kubectl, Helm or Ansible work without CSP CLIs or access to the CB-Spider host. Fetch a new kubeconfig after earliestExpirationTimestamp.
+// @Description authMode native returns the CSP native credentials, whose exec plugins need the CSP CLI and credentials on the client. A cluster without CSP native credentials in CB-Spider (e.g. NCP) is reported as failed.
+// @Description A cluster that fails is reported in clusters and left out of the kubeconfig. The response holds credentials and is not kept in the request history.
+// @Tags [Kubernetes] Cluster Management
+// @Accept  json
+// @Produce  json
+// @Param nsId path string true "Namespace ID" default(default)
+// @Param k8sMergedKubeconfigReq body model.K8sMergedKubeconfigReq false "Clusters to include and how they authenticate"
+// @Success 200 {object} model.K8sMergedKubeconfigResponse
+// @Failure 400 {object} model.SimpleMsg
+// @Failure 500 {object} model.SimpleMsg
+// @Param x-request-id header string false "Custom request ID for tracking"
+// @Param x-credential-holder header string false "Credential holder ID for selecting which credentials to use (default: system default holder)"
+// @Router /ns/{nsId}/k8sCluster/kubeconfig [post]
+func RestPostMergedKubeconfig(c echo.Context) error {
+	nsId := c.Param("nsId")
+
+	req := model.K8sMergedKubeconfigReq{}
+	if c.Request().ContentLength != 0 {
+		if err := c.Bind(&req); err != nil {
+			return clientManager.EndRequestWithLogAndStatus(c, err, nil, http.StatusBadRequest)
+		}
+	}
+
+	res, err := resource.GetMergedKubeconfig(nsId, req)
+	switch {
+	case errors.Is(err, resource.ErrInvalidK8sMergedKubeconfigReq):
+		return clientManager.EndRequestWithLogAndStatus(c, err, nil, http.StatusBadRequest)
+	case err != nil:
+		return clientManager.EndRequestWithLogAndStatus(c, err, nil, http.StatusInternalServerError)
+	}
+	return clientManager.EndRequestWithLog(c, nil, res)
+}
+
 // Response structure for RestGetAllK8sCluster
 type RestGetAllK8sClusterResponse struct {
 	K8sCluster []model.K8sClusterInfo `json:"K8sClusterInfo"`

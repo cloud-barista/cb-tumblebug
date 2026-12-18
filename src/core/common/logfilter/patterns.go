@@ -99,6 +99,9 @@ var RequestSkipPatterns = []SkipRule{
 	// Kubernetes cluster polling
 	{Method: "GET", Patterns: []string{"/k8sCluster"}},
 
+	// Merged kubeconfig: the response carries cluster credentials, which must not be kept in RequestMap history
+	{Method: "POST", Patterns: []string{"/k8sCluster/kubeconfig"}},
+
 	// Resource list polling (vNet, securityGroup, sshKey, etc.)
 	{Method: "GET", Patterns: []string{"/resources/vNet"}},
 	{Method: "GET", Patterns: []string{"/resources/securityGroup"}},
