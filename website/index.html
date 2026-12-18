@@ -542,24 +542,27 @@ claude mcp add --transport http cb-tumblebug http://localhost:8080/mcp \
 
           <article class="gpu-card">
             <div class="gpu-card-top">
-              <span class="arch-badge amber" data-i18n="gpu.c4.b">AI Agents &amp; Sandbox</span>
-              <span class="mono" style="font-size: 11.5px; color: var(--text-dim);">MCP · HITL · Multi-Cloud Sandbox</span>
+              <span class="arch-badge amber" data-i18n="gpu.c4.b">AI Agents &amp; MCP</span>
+              <span class="mono" style="font-size: 11.5px; color: var(--text-dim);">Hermes Agent · KServe · agentgateway</span>
             </div>
-            <h3 data-i18n="gpu.c4.t">3-Tier FinOps MCP Control &amp; Global Agent Sandboxes</h3>
+            <h3 data-i18n="gpu.c4.t">Autonomous Agentic AI, Hermes Agent PoC &amp; FinOps MCP</h3>
             <p data-i18n="gpu.c4.d">
-              Deploy Ray, Ollama/vLLM, or use multi-cloud VMs as isolated AI Agent sandboxes (persisting result.json, stdout.log &amp; artifacts to Object Storage) under 3-tier FinOps guardrails ($10/h create · $50/h concurrent · $100/h daily + HITL).
+              Run reproducible multi-cloud Hermes Agent sandboxes, KServe + vLLM/Ollama serving, and Federated MCP (agentgateway) across clouds under 3-tier FinOps guardrails ($10/h create · $50/h concurrent · $100/h daily + HITL).
             </p>
             <div class="gpu-pills">
+              <span class="tech-pill">Hermes Agent PoC</span>
               <span class="tech-pill">3-Tier Cap ($10 · $50 · $100/h)</span>
-              <span class="tech-pill">Agent Execution Sandboxes</span>
-              <span class="tech-pill">Ray · Ollama · vLLM</span>
+              <span class="tech-pill">KServe · vLLM · Ray · MCP</span>
             </div>
           </article>
         </div>
 
         <div class="coverage-summary" style="margin-top: 20px;">
-          <a class="inspector-link" href="https://github.com/cloud-barista/cb-tumblebug/tree/main/scripts/usecases/llm" target="_blank" rel="noopener" data-i18n="gpu.link.llm">Explore Multi-Cloud LLM &amp; GPU Scripts ↗</a>
+          <a class="inspector-link" id="gpu-hermes-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/usecase/en/hermes-agent.md" target="_blank" rel="noopener" data-i18n="gpu.link.hermes">Hermes Agent Multi-Cloud PoC ↗</a>
+          <a class="inspector-link" id="gpu-llm-guide-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/usecase/en/llm-serving.md" target="_blank" rel="noopener" data-i18n="gpu.link.llm">Multi-Cloud LLM Serving Guide ↗</a>
+          <a class="inspector-link" id="gpu-kserve-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/usecase/en/kserve-model-serving.md" target="_blank" rel="noopener" data-i18n="gpu.link.kserve">KServe &amp; GPU Sharing Guide ↗</a>
           <a class="inspector-link" id="gpu-os-guide-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/feature_guide/openstack-type-csp-support.md" target="_blank" rel="noopener" data-i18n="gpu.link.os">OpenStack / Neocloud Support Guide ↗</a>
+          <a class="inspector-link" id="gpu-all-usecases-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/usecase/en/README.md" target="_blank" rel="noopener" data-i18n="gpu.link.alluc">All 15 Use Case Guides →</a>
         </div>
       </div>
     </section>
@@ -656,17 +659,18 @@ claude mcp add --transport http cb-tumblebug http://localhost:8080/mcp \
       <div class="container">
         <div class="section-head">
           <span class="eyebrow" data-i18n="docs.eyebrow">ENGINEERING DOCUMENTATION HUB</span>
-          <h2 data-i18n="docs.title">Deep Feature Guides, Scale Benchmarks &amp; Architecture Docs</h2>
+          <h2 data-i18n="docs.title">Deep Feature Guides, Use Cases, Benchmarks &amp; Architecture</h2>
           <p data-i18n="docs.desc">
-            Every capability is backed by bilingual English/Korean engineering guides and reproducible multi-cloud test reports directly inside the repository. Switching EN/KR automatically routes documentation links to the matching language.
+            Every capability is backed by bilingual English/Korean feature guides, multi-cloud use cases, and reproducible test reports directly inside the repository. Switching EN/KR automatically routes documentation links to the matching language.
           </p>
         </div>
 
         <div class="filter-bar">
           <div class="pill-tabs" role="tablist" aria-label="Filter documentation category">
-            <button type="button" class="pill-tab active" data-doc-cat="features" data-i18n="docs.tab.feat">Feature Guides (22)</button>
-            <button type="button" class="pill-tab" data-doc-cat="testing" data-i18n="docs.tab.test">Multi-Cloud Testing (6)</button>
-            <button type="button" class="pill-tab" data-doc-cat="design" data-i18n="docs.tab.design">Design &amp; Use Cases (6)</button>
+            <button type="button" id="doc-tab-features" role="tab" aria-selected="true" aria-controls="docs-grid" tabindex="0" class="pill-tab active" data-doc-cat="features" data-i18n="docs.tab.feat">Feature Guides (22)</button>
+            <button type="button" id="doc-tab-usecases" role="tab" aria-selected="false" aria-controls="docs-grid" tabindex="-1" class="pill-tab" data-doc-cat="usecases" data-i18n="docs.tab.usecases">Use Case Guides (15)</button>
+            <button type="button" id="doc-tab-testing" role="tab" aria-selected="false" aria-controls="docs-grid" tabindex="-1" class="pill-tab" data-doc-cat="testing" data-i18n="docs.tab.test">Multi-Cloud Testing (6)</button>
+            <button type="button" id="doc-tab-design" role="tab" aria-selected="false" aria-controls="docs-grid" tabindex="-1" class="pill-tab" data-doc-cat="design" data-i18n="docs.tab.design">Architecture &amp; Deploy (6)</button>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 8px;">
             <a class="btn btn-sm btn-primary" href="https://cloud-barista.github.io/api/?url=https://raw.githubusercontent.com/cloud-barista/cb-tumblebug/main/src/interface/rest/docs/swagger.yaml" target="_blank" rel="noopener" data-i18n="docs.swagger">Live Swagger UI ↗</a>
@@ -674,7 +678,7 @@ claude mcp add --transport http cb-tumblebug http://localhost:8080/mcp \
           </div>
         </div>
 
-        <div class="docs-grid" id="docs-grid"></div>
+        <div class="docs-grid" id="docs-grid" role="tabpanel" aria-labelledby="doc-tab-features"></div>
       </div>
     </section>
 
@@ -712,7 +716,7 @@ claude mcp add --transport http cb-tumblebug http://localhost:8080/mcp \
               </div>
             </div>
             <div>
-              <a class="inspector-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/scripts/usecases/openstack/README.md" target="_blank" rel="noopener" data-i18n="talk1.link">Read OpenStack &amp; Nested Cloud Guide →</a>
+              <a class="inspector-link" id="talk1-os-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/usecase/en/openstack-nested-cloud.md" target="_blank" rel="noopener" data-i18n="talk1.link">Read Nested Cloud Use Case Guide →</a>
             </div>
           </article>
 
@@ -832,6 +836,7 @@ claude mcp add --transport http cb-tumblebug http://localhost:8080/mcp \
           <ul>
             <li><a href="https://cloud-barista.github.io/api/?url=https://raw.githubusercontent.com/cloud-barista/cb-tumblebug/main/src/interface/rest/docs/swagger.yaml" target="_blank" rel="noopener" data-i18n="foot.d0">Live Swagger / OpenAPI UI</a></li>
             <li><a href="https://github.com/cloud-barista/cb-tumblebug/tree/main/docs/feature_guide" target="_blank" rel="noopener" data-i18n="foot.d1">Feature Guides</a></li>
+            <li><a id="foot-usecase-link" href="https://github.com/cloud-barista/cb-tumblebug/blob/main/docs/usecase/en/README.md" target="_blank" rel="noopener" data-i18n="foot.d_uc">Use Case Guides (15)</a></li>
             <li><a href="https://github.com/cloud-barista/cb-tumblebug/tree/main/docs/testing" target="_blank" rel="noopener" data-i18n="foot.d2">Multi-Cloud Benchmarks</a></li>
             <li><a href="https://github.com/cloud-barista/cb-tumblebug/blob/main/src/interface/mcp/README.md" target="_blank" rel="noopener" data-i18n="foot.d3">MCP Server Guide</a></li>
             <li><a href="https://github.com/cloud-barista/cb-tumblebug/releases" target="_blank" rel="noopener" data-i18n="foot.d4">Releases (v0.14.1)</a></li>

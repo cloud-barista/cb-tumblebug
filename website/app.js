@@ -101,6 +101,7 @@
     },
     docs: {
       featureGuides: 22,
+      useCaseGuides: 15,
       testingGuides: 6,
       designAndUseCases: 7
     }
@@ -172,6 +173,7 @@
       pricedPct: String(cat.pricedPct),
       snapshotDate: cat.snapshotDate || "2026-10-30",
       featureDocs: String(docs.featureGuides),
+      useCaseDocs: String(docs.useCaseGuides || 15),
       testDocs: String(docs.testingGuides),
       designDocs: String((DOCS_HUB && DOCS_HUB.design ? DOCS_HUB.design.length : docs.designAndUseCases) || 6)
     };
@@ -325,12 +327,15 @@
       "gpu.c3.t": "Autopilot Provision & Cloud-Agnostic Image Builder",
       "gpu.c3.d":
         "Beat GPU InsufficientInstanceCapacity errors (20+ retries on a single AZ) with Autopilot Provision (declarative spread & review-first), and build reusable CUDA/ROCm golden images across clouds via buildAgnosticImage.",
-      "gpu.c4.b": "AI Agents & Sandbox",
-      "gpu.c4.t": "3-Tier FinOps MCP Control & Global Agent Sandboxes",
+      "gpu.c4.b": "AI Agents & MCP",
+      "gpu.c4.t": "Autonomous Agentic AI, Hermes Agent PoC & FinOps MCP",
       "gpu.c4.d":
-        "Deploy Ray, Ollama/vLLM, or use multi-cloud VMs as isolated AI Agent sandboxes (persisting result.json, stdout.log & artifacts to Object Storage) under 3-tier FinOps guardrails ($10/h create · $50/h concurrent · $100/h daily + HITL).",
-      "gpu.link.llm": "Explore Multi-Cloud LLM & GPU Scripts ↗",
+        "Run reproducible multi-cloud Hermes Agent sandboxes, KServe + vLLM/Ollama serving, and Federated MCP (agentgateway) across clouds under 3-tier FinOps guardrails ($10/h create · $50/h concurrent · $100/h daily + HITL).",
+      "gpu.link.hermes": "Hermes Agent Multi-Cloud PoC ↗",
+      "gpu.link.llm": "Multi-Cloud LLM Serving Guide ↗",
+      "gpu.link.kserve": "KServe & GPU Sharing Guide ↗",
       "gpu.link.os": "OpenStack / Neocloud Support Guide ↗",
+      "gpu.link.alluc": "All {{useCaseDocs}} Use Case Guides →",
 
       "cov.eyebrow": "MULTI-CLOUD RESOURCE COVERAGE MATRIX",
       "cov.title": "Transparent Resource & Development Status Across {{cspCount}} CSPs",
@@ -364,12 +369,13 @@
       "qs.copy": "Copy",
 
       "docs.eyebrow": "ENGINEERING DOCUMENTATION HUB",
-      "docs.title": "Deep Feature Guides, Scale Benchmarks & Architecture Docs",
+      "docs.title": "Deep Feature Guides, Use Cases, Benchmarks & Architecture",
       "docs.desc":
-        "Every capability is backed by bilingual English/Korean engineering guides and reproducible multi-cloud test reports directly inside the repository. Switching EN/KR automatically routes documentation links to the matching language.",
+        "Every capability is backed by bilingual English/Korean feature guides, multi-cloud use cases, and reproducible test reports directly inside the repository. Switching EN/KR automatically routes documentation links to the matching language.",
       "docs.tab.feat": "Feature Guides ({{featureDocs}})",
+      "docs.tab.usecases": "Use Case Guides ({{useCaseDocs}})",
       "docs.tab.test": "Multi-Cloud Testing ({{testDocs}})",
-      "docs.tab.design": "Design & Use Cases ({{designDocs}})",
+      "docs.tab.design": "Architecture & Deploy ({{designDocs}})",
       "docs.swagger": "Live Swagger UI ↗",
       "docs.browse": "Browse All Docs on GitHub →",
 
@@ -433,6 +439,7 @@
       "foot.c3": "CB-Tumblebug Channels",
       "foot.d0": "Live Swagger / OpenAPI UI",
       "foot.d1": "Feature Guides",
+      "foot.d_uc": "Use Case Guides ({{useCaseDocs}})",
       "foot.d2": "Multi-Cloud Benchmarks",
       "foot.d3": "MCP Server Guide",
       "foot.d4": "Releases ({{tbVersion}})",
@@ -578,12 +585,15 @@
       "gpu.c3.t": "Autopilot 프로비저닝 & 클라우드 중립 이미지 빌더",
       "gpu.c3.d":
         "단일 가용 영역에서 20회 이상 재시도가 발생하는 GPU 용량 부족(InsufficientInstanceCapacity) 오류를 선언형 분산 배치·사전 검증(Autopilot Provision)으로 해소하고, buildAgnosticImage로 멀티클라우드에서 재사용 가능한 CUDA/ROCm 골든 이미지를 빌드합니다.",
-      "gpu.c4.b": "AI 에이전트 & 샌드박스",
-      "gpu.c4.t": "3단계 FinOps MCP 제어 & 글로벌 AI 에이전트 샌드박스",
+      "gpu.c4.b": "AI 에이전트 & MCP",
+      "gpu.c4.t": "자율 에이전틱 AI, Hermes Agent PoC & FinOps MCP",
       "gpu.c4.d":
-        "3단계 FinOps 가드레일(생성당 $10/h · 동시 실행 $50/h · 일일 $100/h + 관리자 승인 HITL) 하에서 Ray·Ollama/vLLM을 배포하거나, 멀티클라우드 VM을 격리된 AI 에이전트 샌드박스로 활용해 실행 결과(result.json·stdout.log·산출물)를 Object Storage에 저장합니다.",
-      "gpu.link.llm": "멀티클라우드 LLM · GPU 스크립트 보기 ↗",
+        "3단계 FinOps 가드레일(생성당 $10/h · 동시 실행 $50/h · 일일 $100/h + 관리자 승인 HITL) 하에서 재현 가능한 멀티클라우드 Hermes Agent 샌드박스, KServe·vLLM/Ollama 서빙, 연합 MCP(agentgateway)를 배포·운영합니다.",
+      "gpu.link.hermes": "Hermes Agent 멀티클라우드 PoC ↗",
+      "gpu.link.llm": "멀티클라우드 LLM 서빙 가이드 ↗",
+      "gpu.link.kserve": "KServe · GPU 공유 가이드 ↗",
       "gpu.link.os": "OpenStack / 네오클라우드 연동 가이드 ↗",
+      "gpu.link.alluc": "전체 {{useCaseDocs}}종 유스케이스 가이드 →",
 
       "cov.eyebrow": "멀티클라우드 리소스 지원 매트릭스",
       "cov.title": "{{cspCount}}개 CSP별 14종 리소스 지원 및 개발 현황",
@@ -617,12 +627,13 @@
       "qs.copy": "복사",
 
       "docs.eyebrow": "엔지니어링 기술 문서 허브",
-      "docs.title": "상세 기능 가이드, 대규모 벤치마크 및 아키텍처 문서",
+      "docs.title": "상세 기능 가이드, 유스케이스, 벤치마크 및 아키텍처 문서",
       "docs.desc":
-        "모든 주요 기능은 저장소 내 영문·국문 엔지니어링 가이드와 재현 가능한 멀티클라우드 테스트 리포트로 뒷받침됩니다. 상단 EN/KR 전환 시 문서 링크도 해당 언어로 자동 연결됩니다.",
+        "모든 주요 기능은 저장소 내 영문·국문 기능 가이드, 멀티클라우드 유스케이스, 재현 가능한 테스트 리포트로 뒷받침됩니다. 상단 EN/KR 전환 시 문서 링크도 해당 언어로 자동 연결됩니다.",
       "docs.tab.feat": "기능 가이드 ({{featureDocs}})",
+      "docs.tab.usecases": "유스케이스 가이드 ({{useCaseDocs}})",
       "docs.tab.test": "멀티클라우드 테스트 ({{testDocs}})",
-      "docs.tab.design": "설계 및 유스케이스 ({{designDocs}})",
+      "docs.tab.design": "아키텍처 및 배포 ({{designDocs}})",
       "docs.swagger": "라이브 Swagger UI ↗",
       "docs.browse": "GitHub에서 전체 문서 보기 →",
 
@@ -686,6 +697,7 @@
       "foot.c3": "CB-Tumblebug 채널",
       "foot.d0": "라이브 Swagger / OpenAPI UI",
       "foot.d1": "기능 가이드",
+      "foot.d_uc": "유스케이스 가이드 ({{useCaseDocs}})",
       "foot.d2": "멀티클라우드 벤치마크",
       "foot.d3": "MCP 서버 가이드",
       "foot.d4": "릴리스 ({{tbVersion}})",
@@ -707,9 +719,9 @@
         en: "Complete end-to-end flow: 1-minute make init → cross-cloud GPU discovery → 4× AWS L4 + 4× GCP L4 + Azure NodeGroups → pre-flight review → 10 nodes live → GPU-only Ollama/8-model deploy → Open WebUI.",
         ko: "1분 make init → 멀티클라우드 GPU 탐색 → AWS L4 4대 + GCP L4 4대 + Azure NodeGroup 구성 → 사전 검증 → 10노드 구동 → GPU 전용 Ollama·8모델 배포 → Open WebUI 채팅까지 전 과정을 담았습니다."
       },
-      linkLabel: { en: "Browse LLM Use-Case Scripts", ko: "LLM 유스케이스 스크립트 보기" },
-      linkEn: "https://github.com/cloud-barista/cb-tumblebug/tree/main/scripts/usecases/llm",
-      linkKo: "https://github.com/cloud-barista/cb-tumblebug/tree/main/scripts/usecases/llm",
+      linkLabel: { en: "Read LLM Serving Use-Case Guide", ko: "LLM 서빙 유스케이스 가이드 보기" },
+      linkEn: REPO_TB + "docs/usecase/en/llm-serving.md",
+      linkKo: REPO_TB + "docs/usecase/ko/llm-serving.md",
       chapters: [
         {
           img: "media/steps/llm-1.jpg",
@@ -878,9 +890,9 @@
         en: "Complete 7-step nested-cloud demo from Open Source Summit Korea 2026: Bare-Metal VM → OpenStack Horizon → runtime CSP registration → Net topology → kubeadm K8s → Bastion DNAT → live Open WebUI.",
         ko: "Open Source Summit Korea 2026 7단계 시연: 베어메탈 VM → OpenStack Horizon → 런타임 CSP 등록 → 네트워크 토폴로지 → kubeadm K8s → Bastion DNAT → 중첩 K8s 내 Open WebUI 접속까지 전 과정을 보여줍니다."
       },
-      linkLabel: { en: "Read OpenStack Use-Case Guide", ko: "OpenStack 유스케이스 가이드 보기" },
-      linkEn: REPO_TB + "scripts/usecases/openstack/README.md",
-      linkKo: REPO_TB + "scripts/usecases/openstack/README.md",
+      linkLabel: { en: "Read Nested Cloud Use-Case Guide", ko: "중첩 클라우드 유스케이스 가이드 보기" },
+      linkEn: REPO_TB + "docs/usecase/en/openstack-nested-cloud.md",
+      linkKo: REPO_TB + "docs/usecase/ko/openstack-nested-cloud.md",
       chapters: [
         {
           img: "media/steps/clouds-1.jpg",
@@ -942,9 +954,9 @@
         en: "End-to-end cloud-native AI workflow: provision K8s-ready IaaS via CB-Tumblebug → deploy K8s control plane, workers & OTel tooling via remote commands → deploy KServe & LLM inference → attach MCP servers to register, recommend, and control Smart Farm AI models.",
         ko: "CB-Tumblebug로 K8s용 IaaS 인프라를 생성한 뒤, 원격 명령으로 K8s 컨트롤 플레인·워커·OTel 등 필수 도구를 자동 배포하고, KServe LLM 추론 서비스와 MCP 서버를 올려 AI가 스마트팜 분석 모델을 등록·추천·제어하는 전체 시나리오입니다."
       },
-      linkLabel: { en: "Read K8s & KServe Use-Case Guide", ko: "K8s · KServe 유스케이스 가이드 보기" },
-      linkEn: REPO_TB + "scripts/usecases/kserve/README.md",
-      linkKo: REPO_TB + "scripts/usecases/kserve/README.md",
+      linkLabel: { en: "Read KServe & GPU Sharing Guide", ko: "KServe · GPU 공유 유스케이스 가이드 보기" },
+      linkEn: REPO_TB + "docs/usecase/en/kserve-model-serving.md",
+      linkKo: REPO_TB + "docs/usecase/ko/kserve-model-serving.md",
       chapters: [
         {
           img: "media/steps/k8sserve-1.jpg",
@@ -1407,6 +1419,71 @@
         pathKo: "docs/feature_guide/ko/storage-status-management.md"
       }
     ],
+    usecases: [
+      {
+        cat: "Agentic AI · PoC",
+        title: { en: "Hermes Agent Multi-Cloud PoC", ko: "Hermes Agent 멀티클라우드 PoC" },
+        desc: { en: "Reproducible autonomous AI agent deployment (Nous Research Hermes Agent + WebUI + vLLM/OpenRouter) across CSPs with secure SSH tunneling.", ko: "Nous Research Hermes Agent·웹 UI·vLLM/OpenRouter 연동을 멀티클라우드에 재현 가능하게 배포하고 SSH 터널로 안전하게 운영하는 가이드." },
+        pathEn: "docs/usecase/en/hermes-agent.md",
+        pathKo: "docs/usecase/ko/hermes-agent.md"
+      },
+      {
+        cat: "AI / LLM Serving",
+        title: { en: "Multi-Cloud LLM Serving (vLLM · Ollama)", ko: "멀티클라우드 LLM 서빙 (vLLM · Ollama)" },
+        desc: { en: "Automated NVIDIA/AMD GPU driver setup, vLLM & Ollama multi-model serving, Open WebUI hub, and AI image generation across clouds.", ko: "NVIDIA/AMD GPU 드라이버 자동 설치, vLLM·Ollama 멀티 모델 서빙, Open WebUI 허브 및 AI 이미지 생성 통합 가이드." },
+        pathEn: "docs/usecase/en/llm-serving.md",
+        pathKo: "docs/usecase/ko/llm-serving.md"
+      },
+      {
+        cat: "GPU Benchmark",
+        title: { en: "Heterogeneous GPU Benchmark & Telemetry", ko: "이기종 GPU LLM 벤치마크 및 텔레메트리" },
+        desc: { en: "Compare TTFT, TPOT, throughput, and cost/1M tokens across multi-cloud GPUs with Prometheus, DCGM, and Grafana dashboards.", ko: "멀티클라우드 이기종 GPU의 TTFT·TPOT·처리량·백만 토큰당 비용을 Prometheus·DCGM·Grafana로 실측 비교하는 가이드." },
+        pathEn: "docs/usecase/en/llm-benchmark-telemetry.md",
+        pathKo: "docs/usecase/ko/llm-benchmark-telemetry.md"
+      },
+      {
+        cat: "Distributed AI",
+        title: { en: "Distributed LLM Inference (llm-d)", ko: "분산 LLM 추론 (llm-d)" },
+        desc: { en: "Prefill/Decode disaggregated serving and KV-cache-aware inference routing over Kubernetes Gateway API with llm-d.", ko: "Kubernetes Gateway API 위에서 Prefill/Decode 분리 서빙과 KV-캐시 인지 추론 라우팅을 구현하는 llm-d 가이드." },
+        pathEn: "docs/usecase/en/llm-distributed-inference-llmd.md",
+        pathKo: "docs/usecase/ko/llm-distributed-inference-llmd.md"
+      },
+      {
+        cat: "Kubernetes · Mesh",
+        title: { en: "Multi-Cloud K8s, Cilium & WireGuard", ko: "멀티클라우드 K8s, Cilium & WireGuard" },
+        desc: { en: "Bootstrap kubeadm clusters across CSPs over WireGuard mesh with Cilium eBPF/Hubble observability, Headlamp, and OTel.", ko: "WireGuard 메시 위에서 여러 CSP 노드를 단일 kubeadm 클러스터로 묶고 Cilium Hubble·Headlamp·OTel을 구성하는 가이드." },
+        pathEn: "docs/usecase/en/kubernetes-multicloud-cluster.md",
+        pathKo: "docs/usecase/ko/kubernetes-multicloud-cluster.md"
+      },
+      {
+        cat: "MLOps · KServe",
+        title: { en: "KServe Serving, GPU MIG & Time-Slicing", ko: "KServe 모델 서빙, GPU MIG & 타임슬라이싱" },
+        desc: { en: "Kubernetes-native AI serving with KServe, GPU Operator MIG/Time-Slicing partitioning, and HuggingFace/Model Registry integration.", ko: "KServe 기반 K8s 모델 서빙, NVIDIA GPU Operator MIG/타임슬라이싱 분할 및 모델 레지스트리 연동 가이드." },
+        pathEn: "docs/usecase/en/kserve-model-serving.md",
+        pathKo: "docs/usecase/ko/kserve-model-serving.md"
+      },
+      {
+        cat: "MCP Federation",
+        title: { en: "Federated MCP & Model Registry Gateway", ko: "연합 MCP & 모델 레지스트리 (agentgateway)" },
+        desc: { en: "Aggregate multiple MCP servers behind agentgateway on K8s for governed multi-cloud AI tool access and model registry control.", ko: "K8s 위 agentgateway로 다수의 MCP 서버를 통합·거버넌스하고 AI 모델 레지스트리를 연계 제어하는 가이드." },
+        pathEn: "docs/usecase/en/mcp-agentgateway.md",
+        pathKo: "docs/usecase/ko/mcp-agentgateway.md"
+      },
+      {
+        cat: "Clouds on Clouds",
+        title: { en: "Nested OpenStack & Runtime CSP Onboarding", ko: "중첩 OpenStack & 런타임 CSP 동적 등록" },
+        desc: { en: "Deploy OpenStack on public-cloud bare-metal VMs, register it dynamically into CB-Tumblebug, and bootstrap nested K8s + AI apps.", ko: "퍼블릭 클라우드 베어메탈 VM에 OpenStack을 구축·동적 등록하고 중첩 K8s·AI 앱까지 연결하는 OSS Korea '26 가이드." },
+        pathEn: "docs/usecase/en/openstack-nested-cloud.md",
+        pathKo: "docs/usecase/ko/openstack-nested-cloud.md"
+      },
+      {
+        cat: "Full Catalog · {{useCaseDocs}}",
+        title: { en: "All {{useCaseDocs}} Multi-Cloud Use Cases", ko: "전체 {{useCaseDocs}}종 멀티클라우드 유스케이스" },
+        desc: { en: "Browse the complete bilingual catalog including Ray distributed computing, Ceph storage, Elastic Stack, Weave Scope, Jitsi, NGINX & Xonotic.", ko: "Ray 분산 컴퓨팅, Ceph 분산 스토리지, Elastic Stack, Weave Scope, Jitsi, NGINX, Xonotic을 포함한 전체 15종 카탈로그." },
+        pathEn: "docs/usecase/en/README.md",
+        pathKo: "docs/usecase/ko/README.md"
+      }
+    ],
     testing: [
       {
         cat: "E2E Test 01",
@@ -1453,13 +1530,6 @@
     ],
     design: [
       {
-        cat: "Use Case · OSS Korea 2026",
-        title: { en: "OpenStack & Nested Cloud Use Case", ko: "OpenStack 및 중첩 클라우드 유스케이스" },
-        desc: { en: "Deploy OpenStack on public-cloud VMs, onboard dynamically, and run K8s + AI workloads.", ko: "퍼블릭 클라우드 VM에 OpenStack 구축·동적 등록 후 K8s 및 AI 워크로드를 구동하는 가이드." },
-        pathEn: "scripts/usecases/openstack/README.md",
-        pathKo: "scripts/usecases/openstack/README.md"
-      },
-      {
         cat: "MCP Architecture",
         title: { en: "CB-Tumblebug MCP Server Architecture", ko: "CB-Tumblebug MCP 서버 아키텍처" },
         desc: { en: "{{mcpTools}}-tool design, 3-tier FinOps ceiling, etcd mutation journaling & secret redaction.", ko: "{{mcpTools}}개 도구 설계, 3단계 FinOps 비용 상한, etcd 변경 이력 및 시크릿 마스킹." },
@@ -1488,11 +1558,18 @@
         pathKo: "docs/feature_guide/ko/infra-resource-model-and-lifecycle-management.md"
       },
       {
-        cat: "Use Case · AI/LLM",
-        title: { en: "Multi-Cloud LLM & GPU Scripts", ko: "멀티클라우드 LLM · GPU 배포 가이드" },
-        desc: { en: "Ready-to-run Ollama, vLLM, Open WebUI, and GPU driver scripts across multi-cloud GPU fleets.", ko: "멀티클라우드 GPU 팜에 Ollama, vLLM, Open WebUI, GPU 드라이버를 즉시 배포하는 가이드." },
-        pathEn: "scripts/usecases/llm/README.md",
-        pathKo: "scripts/usecases/llm/README.md"
+        cat: "Images · Bilingual",
+        title: { en: "Cloud-Agnostic Custom Image Workflow", ko: "클라우드 중립 커스텀 이미지 워크플로우" },
+        desc: { en: "Build reusable golden VM images (CUDA/ROCm/apps) uniformly across 10 CSPs via buildAgnosticImage.", ko: "buildAgnosticImage로 10개 CSP 전역에 재사용 가능한 골든 VM 이미지(CUDA/ROCm·앱)를 자동 빌드하는 설계." },
+        pathEn: "docs/feature_guide/cloud-agnostic-image.md",
+        pathKo: "docs/feature_guide/ko/cloud-agnostic-image.md"
+      },
+      {
+        cat: "Initialization · Bilingual",
+        title: { en: "make init & OpenBao Credential Workflow", ko: "make init 및 OpenBao 자격 증명 워크플로우" },
+        desc: { en: "Zero-config credential onboarding, 1-minute asset catalog restore, and automated cloud registration.", ko: "OpenBao 기반 자격 증명 온보딩, 1분 에셋 카탈로그 복원 및 자동 클라우드 등록 아키텍처." },
+        pathEn: "docs/feature_guide/make-init-workflow.md",
+        pathKo: "docs/feature_guide/ko/make-init-workflow.md"
       }
     ]
   };
@@ -1533,6 +1610,11 @@
     label: { en, ko },
     urlEn: REPO_TB + "docs/feature_guide/" + file,
     urlKo: REPO_TB + "docs/feature_guide/ko/" + file
+  });
+  const useCaseLink = (file, en, ko) => ({
+    label: { en, ko },
+    urlEn: REPO_TB + "docs/usecase/en/" + file,
+    urlKo: REPO_TB + "docs/usecase/ko/" + file
   });
 
   const CMAP_NODES = {
@@ -1634,6 +1716,8 @@
       },
       links: [
         guideLink("spec-image-recommendation.md", "Spec & image recommendation", "사양·이미지 추천"),
+        useCaseLink("llm-serving.md", "LLM serving guide", "LLM 서빙 가이드"),
+        useCaseLink("hermes-agent.md", "Hermes Agent PoC", "Hermes Agent PoC"),
         { label: { en: "GPU & AIDC section", ko: "GPU·AIDC 섹션" }, url: "#ai-gpu" }
       ]
     },
@@ -1778,6 +1862,7 @@
         ]
       },
       links: [
+        useCaseLink("kubernetes-multicloud-cluster.md", "Multi-Cloud K8s guide", "멀티클라우드 K8s 가이드"),
         { label: { en: "Kubernetes use-case scripts", ko: "Kubernetes 유스케이스 스크립트" }, url: TB_TREE + "scripts/usecases/k8s" },
         { label: { en: "Use case walkthroughs", ko: "유스케이스 영상" }, url: "#demos" }
       ]
@@ -2861,30 +2946,60 @@
   }
 
   function updateBilingualLinks() {
-    const rep = document.getElementById("scale-report-link");
-    const arch = document.getElementById("scale-arch-link");
-    const osGuide = document.getElementById("gpu-os-guide-link");
-    if (rep) {
-      rep.href =
-        REPO_TB +
-        (currentLang === "ko"
-          ? "docs/testing/ko/06-large-scale-multicloud-vm-lifecycle.md"
-          : "docs/testing/en/06-large-scale-multicloud-vm-lifecycle.md");
-    }
-    if (arch) {
-      arch.href =
-        REPO_TB +
-        (currentLang === "ko"
-          ? "docs/feature_guide/ko/high-scale-provisioning-architecture.md"
-          : "docs/feature_guide/high-scale-provisioning-architecture.md");
-    }
-    if (osGuide) {
-      osGuide.href =
-        REPO_TB +
-        (currentLang === "ko"
-          ? "docs/feature_guide/ko/openstack-type-csp-support.md"
-          : "docs/feature_guide/openstack-type-csp-support.md");
-    }
+    const bilingualMap = [
+      [
+        "scale-report-link",
+        "docs/testing/en/06-large-scale-multicloud-vm-lifecycle.md",
+        "docs/testing/ko/06-large-scale-multicloud-vm-lifecycle.md"
+      ],
+      [
+        "scale-arch-link",
+        "docs/feature_guide/high-scale-provisioning-architecture.md",
+        "docs/feature_guide/ko/high-scale-provisioning-architecture.md"
+      ],
+      [
+        "gpu-os-guide-link",
+        "docs/feature_guide/openstack-type-csp-support.md",
+        "docs/feature_guide/ko/openstack-type-csp-support.md"
+      ],
+      [
+        "gpu-hermes-link",
+        "docs/usecase/en/hermes-agent.md",
+        "docs/usecase/ko/hermes-agent.md"
+      ],
+      [
+        "gpu-llm-guide-link",
+        "docs/usecase/en/llm-serving.md",
+        "docs/usecase/ko/llm-serving.md"
+      ],
+      [
+        "gpu-kserve-link",
+        "docs/usecase/en/kserve-model-serving.md",
+        "docs/usecase/ko/kserve-model-serving.md"
+      ],
+      [
+        "gpu-all-usecases-link",
+        "docs/usecase/en/README.md",
+        "docs/usecase/ko/README.md"
+      ],
+      [
+        "talk1-os-link",
+        "docs/usecase/en/openstack-nested-cloud.md",
+        "docs/usecase/ko/openstack-nested-cloud.md"
+      ],
+      [
+        "foot-usecase-link",
+        "docs/usecase/en/README.md",
+        "docs/usecase/ko/README.md"
+      ]
+    ];
+
+    bilingualMap.forEach(([id, enPath, koPath]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.href = REPO_TB + (currentLang === "ko" ? koPath : enPath);
+      }
+    });
   }
 
   function renderCatalogCharts() {
@@ -3673,12 +3788,39 @@
       });
     }
 
-    document.querySelectorAll("[data-doc-cat]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeDocCat = btn.getAttribute("data-doc-cat");
-        document.querySelectorAll("[data-doc-cat]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderDocsHub(buildTokens());
+    const docTabs = Array.from(document.querySelectorAll("[data-doc-cat]"));
+    const docsGrid = document.getElementById("docs-grid");
+    const activateDocTab = (btn, shouldFocus = false) => {
+      activeDocCat = btn.getAttribute("data-doc-cat");
+      docTabs.forEach((b) => {
+        const isActive = b === btn;
+        b.classList.toggle("active", isActive);
+        b.setAttribute("aria-selected", String(isActive));
+        b.setAttribute("tabindex", isActive ? "0" : "-1");
+      });
+      if (docsGrid && btn.id) {
+        docsGrid.setAttribute("aria-labelledby", btn.id);
+      }
+      renderDocsHub(buildTokens());
+      if (shouldFocus) btn.focus();
+    };
+
+    docTabs.forEach((btn, idx) => {
+      btn.addEventListener("click", () => activateDocTab(btn));
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          activateDocTab(docTabs[(idx + 1) % docTabs.length], true);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          activateDocTab(docTabs[(idx - 1 + docTabs.length) % docTabs.length], true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          activateDocTab(docTabs[0], true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          activateDocTab(docTabs[docTabs.length - 1], true);
+        }
       });
     });
 

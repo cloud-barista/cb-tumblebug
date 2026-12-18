@@ -365,15 +365,18 @@ def parse_csp_coverage() -> dict:
 
 def count_docs() -> dict:
     feat_dir = REPO_ROOT / "docs" / "feature_guide"
+    usecase_dir = REPO_ROOT / "docs" / "usecase" / "en"
     test_dir = REPO_ROOT / "docs" / "testing" / "en"
     usecase_readmes = list((REPO_ROOT / "scripts" / "usecases").glob("*/README.md")) if (REPO_ROOT / "scripts" / "usecases").exists() else []
     deploy_readmes = list((REPO_ROOT / "deployments").glob("**/README.md")) if (REPO_ROOT / "deployments").exists() else []
 
     feature_guides = len([p for p in feat_dir.glob("*.md") if p.name.lower() != "readme.md"]) if feat_dir.exists() else 22
+    usecase_guides = len([p for p in usecase_dir.glob("*.md") if p.name.lower() != "readme.md"]) if usecase_dir.exists() else 15
     testing_guides = len(list(test_dir.glob("*.md"))) if test_dir.exists() else 6
     design_docs = len(usecase_readmes) + len(deploy_readmes) + 1  # + src/interface/mcp/architecture.md
     return {
         "featureGuides": feature_guides,
+        "useCaseGuides": usecase_guides,
         "testingGuides": testing_guides,
         "designAndUseCases": design_docs,
     }

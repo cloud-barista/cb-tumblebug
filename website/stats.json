@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T08:59:39Z",
+  "generatedAt": "2026-12-18T01:30:49Z",
   "firstCommitDate": "2019-06-18",
   "versions": {
     "tumblebug": "v0.14.1",
@@ -9,18 +9,18 @@
   },
   "tumblebug": {
     "firstCommitDate": "2019-06-18",
-    "commits": 5544,
+    "commits": 5566,
     "tags": 211,
     "latestTag": "v0.14.1"
   },
   "spider": {
     "firstCommitDate": "2019-09-24",
-    "commits": 6188,
+    "commits": 6168,
     "tags": 231,
     "latestTag": "v0.14.1"
   },
   "combined": {
-    "commits": 11732,
+    "commits": 11734,
     "tags": 442
   },
   "apis": {
@@ -481,6 +481,7 @@
   },
   "docs": {
     "featureGuides": 22,
+    "useCaseGuides": 15,
     "testingGuides": 6,
     "designAndUseCases": 8
   }
