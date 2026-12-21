@@ -32,7 +32,9 @@ k8scluster:
     requiredSubnetCount: 2
     version:
       - region: [common]
-        available: # Updated: 2026-10-02 (verified with aws eks describe-cluster-versions --region ap-northeast-2)
+        available: # Updated: 2026-12-21 (verified with aws eks describe-cluster-versions --region ap-northeast-2 --output json)
+          - name: "1.37"
+            id: "1.37"
           - name: "1.36"
             id: "1.36"
           - name: "1.35"
@@ -69,7 +71,9 @@ k8scluster:
         # AKS keeps each patch creatable for at least two months, so explicit patches are listed.
         # A new patch can reach regions up to 10 business days apart; list only patches that
         # every region offers (az aks get-versions -l <region>).
-        available: # Updated: 2026-10-06 (koreacentral/westeurope/westus all offer 1.36.4 / 1.35.8 / 1.34.11)
+        available: # Updated: 2026-12-21 (verified with az aks get-versions -l koreacentral -o json)
+          - name: "1.37"
+            id: "1.37.2"
           - name: "1.36"
             id: "1.36.4"
           - name: "1.35"
@@ -98,7 +102,11 @@ k8scluster:
         # With no release channel set, GKE enrolls the cluster in STABLE and picks its patch for
         # the alias; the actual patch is recorded as the cluster version after creation.
         # gcloud container get-server-config --region=asia-northeast3 --format=json | jq '{validMasterVersions, channels: [.channels[] | {channel, defaultVersion, validVersions}]}'
-        available: # Updated: 2026-10-06 (both minors in STABLE; 1.33 standard support ended 2026-08)
+        available: # Updated: 2026-12-21 (verified with gcloud container get-server-config --region asia-northeast3 --format json)
+          - name: "1.37"
+            id: "1.37"
+          - name: "1.36"
+            id: "1.36"
           - name: "1.35"
             id: "1.35"
           - name: "1.34"
@@ -185,8 +193,10 @@ k8scluster:
       # ServiceCanNotAccess
       - region: [ap-beijing, ap-chengdu, ap-chongqing, ap-guangzhou, ap-hongkong, ap-nanjing, ap-shanghai]
       - region: [common]
-        available:
+        available: # Updated: 2026-12-21 (verified with tccli tke DescribeVersions --region ap-seoul)
           # Updated: 2026-05-19 (1.30 EOM Feb-2026, 1.28 EOFS Apr-2026 — no new clusters)
+          - name: "1.36"
+            id: "1.36.2"
           - name: "1.34"
             id: "1.34.1"
           - name: "1.32"
