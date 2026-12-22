@@ -16,11 +16,19 @@ package resource
 import (
 	"fmt"
 
+	"github.com/cloud-barista/cb-tumblebug/src/core/common"
 	clientManager "github.com/cloud-barista/cb-tumblebug/src/core/common/client"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model"
+	"github.com/cloud-barista/cb-tumblebug/src/kvstore/kvstore"
 	"github.com/go-resty/resty/v2"
 	"github.com/rs/zerolog/log"
+	"github.com/tidwall/gjson"
 )
+
+// isExplicitHttpError reports whether Spider returned an HTTP response status code.
+func isExplicitHttpError(resp *resty.Response) bool {
+	return resp != nil && resp.StatusCode() > 0
+}
 
 // ResourceStatusFilter scopes GetCspResourceStatus to a specific parent resource.
 type ResourceStatusFilter struct {
@@ -416,6 +424,11 @@ func CheckAssociatedCspResourceExistence(nsId string, resourceType string, resou
 		return false, false, fmt.Errorf("CSP resource ID is empty for %s/%s/%s", nsId, resourceType, resourceId)
 	}
 
+	var cspResourceName string
+	if kv, exists, kvErr := kvstore.GetKv(common.GenResourceKey(nsId, resourceType, resourceId)); kvErr == nil && exists {
+		cspResourceName = gjson.Get(kv.Value, "cspResourceName").String()
+	}
+
 	// Get CSP resource status from Spider
 	response, err := GetCspResourceStatus(connConfig, resourceType)
 	if err != nil {
@@ -424,9 +437,14 @@ func CheckAssociatedCspResourceExistence(nsId string, resourceType string, resou
 		return false, false, fmt.Errorf("failed to get CSP resource status for %s/%s: %w", connConfig, resourceType, err)
 	}
 
+	matches := func(item model.SpiderNameIdSystemId) bool {
+		return (item.SystemId != "" && item.SystemId == cspResourceId) ||
+			(cspResourceName != "" && item.NameId == cspResourceName)
+	}
+
 	// Check if the CSP resource exists in MappedList
 	for _, resource := range response.AllList.MappedList {
-		if resource.SystemId == cspResourceId {
+		if matches(resource) {
 			log.Debug().Str("cspResourceId", cspResourceId).Str("systemId", resource.SystemId).
 				Msg("Found resource in MappedList")
 			return true, true, nil // Mapped resources exist in both CSP and Spider
@@ -435,7 +453,7 @@ func CheckAssociatedCspResourceExistence(nsId string, resourceType string, resou
 
 	// Check if the CSP resource exists in OnlyCSPList
 	for _, resource := range response.AllList.OnlyCSPList {
-		if resource.SystemId == cspResourceId {
+		if matches(resource) {
 			log.Debug().Str("cspResourceId", cspResourceId).Str("systemId", resource.SystemId).
 				Msg("Found resource in OnlyCSPList")
 			return true, false, nil // Exists only in CSP
@@ -444,7 +462,7 @@ func CheckAssociatedCspResourceExistence(nsId string, resourceType string, resou
 
 	// Check if the CSP resource exists in OnlySpiderList
 	for _, resource := range response.AllList.OnlySpiderList {
-		if resource.SystemId == cspResourceId {
+		if matches(resource) {
 			log.Debug().Str("cspResourceId", cspResourceId).Str("systemId", resource.SystemId).
 				Msg("Found resource in OnlySpiderList")
 			return false, true, nil // Exists only in Spider

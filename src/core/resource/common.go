@@ -406,7 +406,7 @@ func DelResource(nsId string, resourceType string, resourceId string, forceFlag 
 	// This prevents unnecessary CSP API calls that would fail with DependencyViolation errors.
 	// Skipped when forceFlag is set, allowing forced cleanup of orphaned resources.
 	if forceFlag != "true" {
-		associatedList, assocErr := GetAssociatedObjectList(nsId, resourceType, resourceId)
+		associatedList, assocErr := GetLiveAssociatedObjectList(nsId, resourceType, resourceId, true)
 		if assocErr != nil {
 			log.Error().Err(assocErr).Msgf("Failed to check associated objects for %s '%s'; blocking deletion for safety", resourceType, resourceId)
 			return fmt.Errorf("cannot delete %s '%s': failed to verify dependencies: %w", resourceType, resourceId, assocErr)
@@ -676,16 +676,19 @@ func DelResource(nsId string, resourceType string, resourceId string, forceFlag 
 				return nil
 			}
 		}
-		if resourceType == model.StrVNet && vNetInfoForMark != nil {
-			markVNetDeleteFailed(nsId, resourceId, key, vNetInfoForMark, err)
-		}
 		if tombstoneEnabled {
 			if forceFlag == "true" {
 				log.Warn().Err(err).Msgf("Force deletion of %s '%s': Spider DELETE failed; removing the record anyway (the CSP resource may remain as an orphan)", resourceType, resourceId)
 				return cleanupLocalResourceRecord(nsId, resourceType, resourceId, key, uid, childResources)
 			}
-			markResourceDeleteFailed(nsId, resourceType, resourceId, err)
+			if resourceType == model.StrVNet && vNetInfoForMark != nil {
+				markVNetDeleteFailed(nsId, resourceId, key, vNetInfoForMark, err)
+			} else {
+				markResourceDeleteFailed(nsId, resourceType, resourceId, err)
+			}
 			err = fmt.Errorf("%v (%w)", err, ErrDeletionUnconfirmed)
+		} else if resourceType == model.StrVNet && vNetInfoForMark != nil {
+			markVNetDeleteFailed(nsId, resourceId, key, vNetInfoForMark, err)
 		}
 		log.Error().Err(err).Msg("")
 		return err
@@ -707,16 +710,19 @@ func DelResource(nsId string, resourceType string, resourceId string, forceFlag 
 			}
 		}
 		resultErr := fmt.Errorf("Spider returned Result=%q for DELETE %s/%s (resource may still exist on Spider/CSP)", callResult.Result, resourceType, resourceId)
-		if resourceType == model.StrVNet && vNetInfoForMark != nil {
-			markVNetDeleteFailed(nsId, resourceId, key, vNetInfoForMark, resultErr)
-		}
 		if tombstoneEnabled {
 			if forceFlag == "true" {
 				log.Warn().Err(resultErr).Msgf("Force deletion of %s '%s': removing the record anyway (the CSP resource may remain as an orphan)", resourceType, resourceId)
 				return cleanupLocalResourceRecord(nsId, resourceType, resourceId, key, uid, childResources)
 			}
-			markResourceDeleteFailed(nsId, resourceType, resourceId, resultErr)
+			if resourceType == model.StrVNet && vNetInfoForMark != nil {
+				markVNetDeleteFailed(nsId, resourceId, key, vNetInfoForMark, resultErr)
+			} else {
+				markResourceDeleteFailed(nsId, resourceType, resourceId, resultErr)
+			}
 			resultErr = fmt.Errorf("%v (%w)", resultErr, ErrDeletionUnconfirmed)
+		} else if resourceType == model.StrVNet && vNetInfoForMark != nil {
+			markVNetDeleteFailed(nsId, resourceId, key, vNetInfoForMark, resultErr)
 		}
 		log.Error().Err(resultErr).Msg("Resource deletion not confirmed by Spider")
 		return resultErr
@@ -2200,6 +2206,9 @@ func UpdateResourceObject(nsId string, resourceType string, resourceObject any) 
 // associatedObjectList, which is maintained separately by UpdateAssociatedObjectList.
 // Use it instead of kvstore.Put when writing a whole resource snapshot.
 func PutResourceObject(key string, value []byte) error {
+	// Leaf lock: only local kvstore RMW and JSON merge inside this critical section.
+	assocMutex.Lock()
+	defer assocMutex.Unlock()
 	if keyValue, exists, err := kvstore.GetKv(key); err == nil && exists {
 		value = preserveAssociatedObjectList(keyValue.Value, value)
 	}

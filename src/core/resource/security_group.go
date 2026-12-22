@@ -316,7 +316,7 @@ func CreateSecurityGroup(ctx context.Context, nsId string, u *model.SecurityGrou
 		method = "POST"
 	}
 
-	_, err = clientManager.ExecuteHttpRequest(
+	restyResp, err := clientManager.ExecuteHttpRequest(
 		client,
 		method,
 		url,
@@ -328,6 +328,9 @@ func CreateSecurityGroup(ctx context.Context, nsId string, u *model.SecurityGrou
 	)
 
 	if err != nil {
+		if !strings.EqualFold(option, model.ActionRegister) && !isExplicitHttpError(restyResp) {
+			log.Warn().Err(err).Str("sgId", u.Name).Str("uid", uid).Msg("ambiguous SecurityGroup creation failure; CSP resource may exist")
+		}
 		log.Error().Err(err).Msg("")
 		return model.SecurityGroupInfo{}, err
 	}
@@ -388,10 +391,8 @@ func CreateSecurityGroup(ctx context.Context, nsId string, u *model.SecurityGrou
 		model.LabelDescription:     content.Description,
 		model.LabelConnectionName:  content.ConnectionName,
 	}
-	err = label.CreateOrUpdateLabel(ctx, model.StrSecurityGroup, uid, Key, labels)
-	if err != nil {
-		log.Error().Err(err).Msg("")
-		return content, err
+	if lblErr := label.CreateOrUpdateLabel(ctx, model.StrSecurityGroup, uid, Key, labels); lblErr != nil {
+		log.Warn().Err(lblErr).Msgf("failed to store label for securityGroup '%s' (continuing)", content.Id)
 	}
 
 	return content, nil

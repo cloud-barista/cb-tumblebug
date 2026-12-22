@@ -136,108 +136,111 @@ func GetAssociatedObjectList(nsId string, resourceType string, resourceId string
 	return nil, err
 }
 
+// GetLiveAssociatedObjectList returns associated object keys that still exist in kvstore.
+// Dead references are pruned via BatchRemoveFromAssociatedObjectList when pruneDead is true.
+func GetLiveAssociatedObjectList(nsId string, resourceType string, resourceId string, pruneDead bool) ([]string, error) {
+	assoc, err := GetAssociatedObjectList(nsId, resourceType, resourceId)
+	if err != nil {
+		return nil, err
+	}
+	var live []string
+	var dead []string
+	for _, k := range assoc {
+		if _, exists, _ := kvstore.Get(k); exists {
+			live = append(live, k)
+		} else {
+			dead = append(dead, k)
+		}
+	}
+	if pruneDead && len(dead) > 0 {
+		_ = BatchRemoveFromAssociatedObjectList(nsId, resourceType, resourceId, dead)
+	}
+	return live, nil
+}
+
 // UpdateAssociatedObjectList adds or deletes the objectKey (currently, nodeKey) to/from TB object's associatedObjectList
 func UpdateAssociatedObjectList(nsId string, resourceType string, resourceId string, cmd string, objectKey string) ([]string, error) {
-
 	err := common.CheckString(nsId)
 	if err != nil {
 		log.Error().Err(err).Msg("")
 		return nil, err
 	}
 
-	// err = common.CheckString(resourceId)
-	// if err != nil {
-	// 	log.Error().Err(err).Msg("")
-	// 	return nil, err
-	// }
-	/*
-		check, err := CheckResource(nsId, resourceType, resourceId)
-
-		if !check {
-			errString := "The " + resourceType + " " + resourceId + " does not exist."
-			err := fmt.Errorf(errString)
-			return -1, err
-		}
-
-		if err != nil {
-			log.Error().Err(err).Msg("")
-			return -1, err
-		}
-	*/
 	log.Trace().Msg("[Set count] " + resourceType + ", " + resourceId)
 
-	key := common.GenResourceKey(nsId, resourceType, resourceId)
+	// Leaf lock: only local kvstore RMW and JSON merge inside this critical section.
+	assocMutex.Lock()
+	defer assocMutex.Unlock()
 
+	key := common.GenResourceKey(nsId, resourceType, resourceId)
 	keyValue, exists, err := kvstore.GetKv(key)
 	if err != nil {
 		log.Error().Err(err).Msg("")
 		return nil, err
 	}
-
-	if exists {
-		objList, _ := GetAssociatedObjectList(nsId, resourceType, resourceId)
-		switch cmd {
-		case model.StrAdd:
-			if slices.Contains(objList, objectKey) {
-				errString := objectKey + " is already associated with " + resourceType + " " + resourceId + "."
-				err = fmt.Errorf("%s", errString)
-				return nil, err
-			}
-			var anyJson map[string]any
-			json.Unmarshal([]byte(keyValue.Value), &anyJson)
-			if anyJson["associatedObjectList"] == nil {
-				arrayToBe := []string{objectKey}
-
-				anyJson["associatedObjectList"] = arrayToBe
-			} else { // anyJson["associatedObjectList"] != nil
-				arrayAsIs := anyJson["associatedObjectList"].([]any)
-
-				arrayToBe := append(arrayAsIs, objectKey)
-
-				anyJson["associatedObjectList"] = arrayToBe
-			}
-			updatedJson, _ := json.Marshal(anyJson)
-
-			keyValue.Value = string(updatedJson)
-		case model.StrDelete:
-			var foundKey int
-			var foundVal string
-			for k, v := range objList {
-				if v == objectKey {
-					foundKey = k
-					foundVal = v
-					break
-				}
-			}
-			if foundVal == "" {
-				errString := "Cannot find the associated object " + objectKey + "."
-				err = fmt.Errorf("%s", errString)
-				return nil, err
-			} else {
-				keyValue.Value, err = sjson.Delete(keyValue.Value, "associatedObjectList."+strconv.Itoa(foundKey))
-				if err != nil {
-					log.Error().Err(err).Msg("")
-					return nil, err
-				}
-			}
-		}
-
-		if err != nil {
-			log.Error().Err(err).Msg("")
-			return nil, err
-		}
-		err = kvstore.Put(key, keyValue.Value)
-		if err != nil {
-			log.Error().Err(err).Msg("")
-			return nil, err
-		}
-
-		result, _ := GetAssociatedObjectList(nsId, resourceType, resourceId)
-		return result, nil
+	if !exists {
+		return nil, fmt.Errorf("Cannot get %s %s.", resourceType, resourceId)
 	}
-	errString := "Cannot get " + resourceType + " " + resourceId + "."
-	err = fmt.Errorf("%s", errString)
-	return nil, err
+
+	var parsed struct {
+		AssociatedObjectList []string `json:"associatedObjectList"`
+	}
+	if err := json.Unmarshal([]byte(keyValue.Value), &parsed); err != nil {
+		log.Error().Err(err).Msg("")
+		return nil, err
+	}
+	objList := parsed.AssociatedObjectList
+
+	var updatedList []string
+	switch cmd {
+	case model.StrAdd:
+		if slices.Contains(objList, objectKey) {
+			return nil, fmt.Errorf("%s is already associated with %s %s.", objectKey, resourceType, resourceId)
+		}
+		var anyJson map[string]any
+		if err := json.Unmarshal([]byte(keyValue.Value), &anyJson); err != nil {
+			log.Error().Err(err).Msg("")
+			return nil, err
+		}
+		if anyJson["associatedObjectList"] == nil {
+			anyJson["associatedObjectList"] = []string{objectKey}
+		} else {
+			arrayAsIs := anyJson["associatedObjectList"].([]any)
+			anyJson["associatedObjectList"] = append(arrayAsIs, objectKey)
+		}
+		updatedJson, err := json.Marshal(anyJson)
+		if err != nil {
+			log.Error().Err(err).Msg("")
+			return nil, err
+		}
+		keyValue.Value = string(updatedJson)
+		updatedList = append(slices.Clone(objList), objectKey)
+	case model.StrDelete:
+		foundIdx := -1
+		for k, v := range objList {
+			if v == objectKey {
+				foundIdx = k
+				break
+			}
+		}
+		if foundIdx == -1 {
+			return nil, fmt.Errorf("Cannot find the associated object %s.", objectKey)
+		}
+		keyValue.Value, err = sjson.Delete(keyValue.Value, "associatedObjectList."+strconv.Itoa(foundIdx))
+		if err != nil {
+			log.Error().Err(err).Msg("")
+			return nil, err
+		}
+		updatedList = append(slices.Clone(objList[:foundIdx]), objList[foundIdx+1:]...)
+	default:
+		updatedList = objList
+	}
+
+	if err = kvstore.Put(key, keyValue.Value); err != nil {
+		log.Error().Err(err).Msg("")
+		return nil, err
+	}
+	return updatedList, nil
 }
 
 // BatchRemoveFromAssociatedObjectList removes multiple objectKeys from a resource's
