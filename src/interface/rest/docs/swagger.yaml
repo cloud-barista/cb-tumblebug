@@ -9900,6 +9900,159 @@ paths:
               schema:
                 $ref: '#/components/schemas/model.SimpleMsg'
       x-codegen-request-body-name: changeK8sNodeGroupAutoscaleSizeReq
+  /ns/{nsId}/k8sCluster/{k8sClusterId}/k8sNodeGroup/{k8sNodeGroupName}/labels:
+    get:
+      tags:
+      - "[Kubernetes] Cluster Management"
+      summary: Get the node labels and taints of a K8sNodeGroup
+      description: |-
+        Get the Kubernetes node labels and taints that a K8sNodeGroup gives its nodes, as kept in the CSP node group configuration.
+        Labels and taints that the CSP or CB-Spider manages are not shown.
+        applyScope tells whether a change reaches running nodes (AllNodes) or only nodes created afterwards (NewNodes, e.g., NHN).
+        422 when the CSP driver of CB-Spider does not offer this function.
+      operationId: GetK8sNodeGroupLabels
+      parameters:
+      - name: nsId
+        in: path
+        description: Namespace ID
+        required: true
+        schema:
+          type: string
+          default: default
+      - name: k8sClusterId
+        in: path
+        description: K8sCluster ID
+        required: true
+        schema:
+          type: string
+          default: k8scluster01
+      - name: k8sNodeGroupName
+        in: path
+        description: K8sNodeGroup Name
+        required: true
+        schema:
+          type: string
+          default: k8snodegroup01
+      - name: x-request-id
+        in: header
+        description: Custom request ID for tracking
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.K8sNodeGroupLabelInfo'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+    put:
+      tags:
+      - "[Kubernetes] Cluster Management"
+      summary: Replace the node labels and taints of a K8sNodeGroup
+      description: |-
+        Replace the Kubernetes node labels, the taints or both that a K8sNodeGroup gives its nodes, through the CSP node group API.
+        Unlike 'kubectl label', the setting stays when the CSP replaces or adds nodes (autoscaling, repair, upgrade).
+        A field left out keeps its current value; an empty map or list removes all of them. Labels and taints that the CSP or CB-Spider manages are kept.
+        Keys follow the Kubernetes rules and may not use the kubernetes.io or k8s.io prefix; taint effects are NoSchedule, PreferNoSchedule or NoExecute.
+        Taints on a node group whose CSP cannot set them (taintsSupported false) are rejected (422) before anything is changed.
+        The call returns after the CSP has applied the change (minutes on Azure and GCP).
+      operationId: PutK8sNodeGroupLabels
+      parameters:
+      - name: nsId
+        in: path
+        description: Namespace ID
+        required: true
+        schema:
+          type: string
+          default: default
+      - name: k8sClusterId
+        in: path
+        description: K8sCluster ID
+        required: true
+        schema:
+          type: string
+          default: k8scluster01
+      - name: k8sNodeGroupName
+        in: path
+        description: K8sNodeGroup Name
+        required: true
+        schema:
+          type: string
+          default: k8snodegroup01
+      - name: x-request-id
+        in: header
+        description: Custom request ID for tracking
+        schema:
+          type: string
+      requestBody:
+        description: "Labels, taints or both to set"
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/model.K8sNodeGroupLabelReq'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.K8sNodeGroupLabelInfo'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/model.SimpleMsg'
+      x-codegen-request-body-name: labelReq
   /ns/{nsId}/k8sCluster/{k8sClusterId}/k8sNodeGroup/{k8sNodeGroupName}/onAutoscaling:
     put:
       tags:
@@ -27261,6 +27414,53 @@ components:
           example: Active
           allOf:
           - $ref: '#/components/schemas/model.K8sNodeGroupStatus'
+    model.K8sNodeGroupLabelInfo:
+      type: object
+      properties:
+        applyScope:
+          type: string
+          description: "ApplyScope is AllNodes (running nodes are updated too) or\
+            \ NewNodes (only nodes created after a change get it, e.g., NHN)"
+          example: AllNodes
+          enum:
+          - AllNodes
+          - NewNodes
+        k8sClusterId:
+          type: string
+          example: k8scluster01
+        k8sNodeGroupName:
+          type: string
+          example: ng01
+        keyValueList:
+          type: array
+          items:
+            $ref: '#/components/schemas/model.KeyValue'
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        taints:
+          type: array
+          items:
+            $ref: '#/components/schemas/model.K8sNodeTaint'
+        taintsSupported:
+          type: boolean
+          description: TaintsSupported is false when the CSP API cannot set taints
+            on this node group
+          example: true
+    model.K8sNodeGroupLabelReq:
+      type: object
+      properties:
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            workload: batch
+        taints:
+          type: array
+          items:
+            $ref: '#/components/schemas/model.K8sNodeTaint'
     model.K8sNodeGroupReq:
       type: object
       properties:
@@ -27351,6 +27551,23 @@ components:
             a value such as "500m (12%)" is taken as "500m"
           allOf:
           - $ref: '#/components/schemas/model.K8sResourceQuantities'
+    model.K8sNodeTaint:
+      type: object
+      properties:
+        effect:
+          type: string
+          description: "Effect is NoSchedule, PreferNoSchedule or NoExecute"
+          example: NoSchedule
+          enum:
+          - NoSchedule
+          - PreferNoSchedule
+          - NoExecute
+        key:
+          type: string
+          example: dedicated
+        value:
+          type: string
+          example: batch
     model.K8sResourceQuantities:
       type: object
       properties:
