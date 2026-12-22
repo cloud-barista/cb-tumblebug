@@ -166,3 +166,70 @@ func TestBuildDiskSupportInfo_GCPDefaultDataDiskScoped(t *testing.T) {
 		t.Errorf("gcp e2-medium: DefaultDataDiskType = %q, want pd-standard", e2.DefaultDataDiskType)
 	}
 }
+
+func TestBuildDiskSupportInfo_NCPNativeTypes(t *testing.T) {
+	loadTestDiskInfo(t)
+
+	info := BuildDiskSupportInfo("ncp", DiskViewAvailable, DiskScopeFilter{})
+	if !info.Supported {
+		t.Fatalf("expected ncp to be supported")
+	}
+	if info.DefaultRootDiskType != "CB1" {
+		t.Errorf("ncp DefaultRootDiskType = %q, want CB1", info.DefaultRootDiskType)
+	}
+	if info.DefaultDataDiskType != "FB1" {
+		t.Errorf("ncp DefaultDataDiskType = %q, want FB1", info.DefaultDataDiskType)
+	}
+
+	wantOrder := []string{"CB1", "CB2", "FB1", "FB2"}
+	gotOrder := diskTypeNames(info.DiskTypes)
+	if len(gotOrder) != len(wantOrder) {
+		t.Fatalf("ncp DiskTypes = %v, want %v", gotOrder, wantOrder)
+	}
+	for i := range wantOrder {
+		if gotOrder[i] != wantOrder[i] {
+			t.Errorf("ncp DiskTypes[%d] = %q, want %q", i, gotOrder[i], wantOrder[i])
+		}
+	}
+
+	for _, dt := range []string{"CB1", "CB2"} {
+		item, ok := findDiskType(info.DiskTypes, dt)
+		if !ok {
+			t.Fatalf("expected %s to exist", dt)
+		}
+		if !item.RootDisk || !item.DataDisk {
+			t.Errorf("%s: RootDisk=%v DataDisk=%v, want true/true", dt, item.RootDisk, item.DataDisk)
+		}
+		if item.CBSpiderName != "" {
+			t.Errorf("%s: CBSpiderName = %q, want empty", dt, item.CBSpiderName)
+		}
+	}
+
+	for _, dt := range []string{"FB1", "FB2"} {
+		item, ok := findDiskType(info.DiskTypes, dt)
+		if !ok {
+			t.Fatalf("expected %s to exist", dt)
+		}
+		if item.RootDisk || !item.DataDisk {
+			t.Errorf("%s: RootDisk=%v DataDisk=%v, want false/true", dt, item.RootDisk, item.DataDisk)
+		}
+		if item.CBSpiderName != "" {
+			t.Errorf("%s: CBSpiderName = %q, want empty", dt, item.CBSpiderName)
+		}
+	}
+
+	for _, dt := range wantOrder {
+		if got := ToCBSpiderDiskType("ncp", dt); got != dt {
+			t.Errorf("ToCBSpiderDiskType(ncp, %q) = %q, want %q", dt, got, dt)
+		}
+		if got := FromCBSpiderDiskType("ncp", dt); got != dt {
+			t.Errorf("FromCBSpiderDiskType(ncp, %q) = %q, want %q", dt, got, dt)
+		}
+	}
+
+	for _, dt := range []string{"default", "SSD", "HDD"} {
+		if got := ToCBSpiderDiskType("ncp", dt); got != dt {
+			t.Errorf("ToCBSpiderDiskType(ncp, %q) = %q, want %q", dt, got, dt)
+		}
+	}
+}

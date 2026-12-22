@@ -1014,8 +1014,8 @@ type NodeGroupInfo struct {
 	InitScript       *InitScriptReq `json:"initScript,omitempty"`
 
 	// RootDiskType/RootDiskSize keep what was requested when the NodeGroup was created.
-	// Nodes hold the CSP-reported values instead, which are not always valid as a request
-	// (e.g. NCP reports "SSD" but only accepts "HDD"), so scale-out reads these.
+	// Nodes hold CSP-reported values instead, which are not always valid as create inputs,
+	// so scale-out reads these.
 	RootDiskType   string `json:"rootDiskType,omitempty"`
 	RootDiskSize   int    `json:"rootDiskSize,omitempty"`
 	RootDeviceName string `json:"rootDeviceName,omitempty"`
