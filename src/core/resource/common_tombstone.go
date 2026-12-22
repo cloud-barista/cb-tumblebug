@@ -76,8 +76,12 @@ func cleanupLocalResourceRecord(nsId, resourceType, resourceId, key, uid string,
 			if err := kvstore.Delete(subnetKey); err != nil {
 				log.Error().Err(err).Msg("")
 			}
-			if err := label.DeleteLabelObject(resourceType, v.Uid); err != nil {
+			if err := label.DeleteLabelObject(model.StrSubnet, v.Uid); err != nil {
 				log.Error().Err(err).Msg("")
+			}
+			// Clean legacy subnet label keyed by CspResourceName if different from Uid.
+			if v.CspResourceName != "" && v.CspResourceName != v.Uid {
+				_ = label.DeleteLabelObject(model.StrSubnet, v.CspResourceName)
 			}
 		}
 	} else if strings.EqualFold(resourceType, model.StrCustomImage) {

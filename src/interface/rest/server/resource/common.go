@@ -93,6 +93,11 @@ func RestDelResource(c echo.Context) error {
 
 	err := resource.DelResource(nsId, resourceType, resourceId, forceFlag)
 
+	// Tombstone in-progress must return 202 without triggering Reconcile.
+	if errors.Is(err, resource.ErrDeletionInProgress) {
+		return clientManager.EndRequestWithLogAndStatus(c, nil, map[string]string{"message": err.Error()}, http.StatusAccepted)
+	}
+
 	// If deletion failed for a VNet, trigger Reconcile to attempt self-healing (e.g., by removing dangling references from VMs and retrying deletion).
 	if err != nil && resourceType == model.StrVNet {
 		log.Warn().Msgf("DeleteVNet failed. Triggering Reconcile: %s", resourceId)
@@ -102,10 +107,6 @@ func RestDelResource(c echo.Context) error {
 		}
 	}
 
-	// Tombstone outcomes are not plain failures: in-progress → 202, retained → 409
-	if errors.Is(err, resource.ErrDeletionInProgress) {
-		return clientManager.EndRequestWithLogAndStatus(c, nil, map[string]string{"message": err.Error()}, http.StatusAccepted)
-	}
 	if errors.Is(err, resource.ErrDeletionUnconfirmed) {
 		return clientManager.EndRequestWithLogAndStatus(c, err, nil, http.StatusConflict)
 	}
