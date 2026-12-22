@@ -48,19 +48,22 @@ DELETE /tumblebug/ns/{nsId}/sharedResources
 CB-Tumblebug deletes the resources in dependency order:
 
 ```
-SecurityGroup  →  SSHKey  →  VNet
+SecurityGroup  →  VNet  →  SSHKey
 ```
 
-The response reports per-resource results:
+The response reports per-resource results (resources still referenced by live objects are reported under `skipped` / `skippedCount` when present):
 
 ```json
 {
   "total": 6,
   "successCount": 6,
   "failedCount": 0,
+  "skippedCount": 1,
   "results": [
-    { "resourceType": "securityGroup", "resourceId": "default-shared-aws-ap-south-1", "success": true },
-    ...
+    { "resourceType": "securityGroup", "resourceId": "default-shared-aws-ap-south-1", "success": true }
+  ],
+  "skipped": [
+    { "resourceType": "vNet", "resourceId": "default-shared-aws-ap-south-1", "success": true, "message": "skipped: still referenced by 1 live object(s)" }
   ]
 }
 ```

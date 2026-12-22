@@ -30994,6 +30994,15 @@ components:
           description: Individual results per resource
           items:
             $ref: '#/components/schemas/model.ResourceDeleteResult'
+        skipped:
+          type: array
+          description: Resources skipped due to live associated objects
+          items:
+            $ref: '#/components/schemas/model.ResourceDeleteResult'
+        skippedCount:
+          type: integer
+          description: Number of resources skipped due to live associated objects
+          example: 1
         successCount:
           type: integer
           description: Number of successfully deleted resources
@@ -33754,6 +33763,10 @@ components:
           description: CspResourceName is name assigned to the CSP resource. This
             name is internally used to handle the resource.
           example: we12fawefadf1221edcf
+        deletionRequestedAt:
+          type: string
+          description: DeletionRequestedAt (RFC3339) marks a deletion tombstone so
+            marshal does not drop it.
         description:
           type: string
         id:

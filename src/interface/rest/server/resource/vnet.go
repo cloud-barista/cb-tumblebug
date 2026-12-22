@@ -15,6 +15,7 @@ limitations under the License.
 package resource
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -234,6 +235,9 @@ func RestDelVNet(c echo.Context) error {
 		resp, err = resource.DeleteVNet(nsId, vNetId, action.String())
 		if err != nil {
 			log.Error().Err(err).Msg("")
+			if errors.Is(err, resource.ErrDeletionInProgress) {
+				return c.JSON(http.StatusAccepted, model.SimpleMsg{Message: err.Error()})
+			}
 
 			// Trigger Self-healing upon deletion failure
 			log.Warn().Msgf("DeleteVNet failed. Triggering Reconcile: %s", vNetId)
@@ -242,6 +246,9 @@ func RestDelVNet(c echo.Context) error {
 				log.Warn().Err(recErr).Msgf("auto-reconcile failed for VNet: %s", vNetId)
 			}
 
+			if errors.Is(err, resource.ErrDeletionUnconfirmed) {
+				return c.JSON(http.StatusConflict, model.SimpleMsg{Message: err.Error()})
+			}
 			return c.JSON(apierr.Code(err), model.SimpleMsg{Message: err.Error()})
 		}
 	default:

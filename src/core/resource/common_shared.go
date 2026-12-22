@@ -26,7 +26,6 @@ import (
 	"github.com/cloud-barista/cb-tumblebug/src/core/common/label"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model/csp"
-	"github.com/cloud-barista/cb-tumblebug/src/kvstore/kvstore"
 	"github.com/rs/zerolog/log"
 )
 
@@ -597,8 +596,8 @@ func CreateSharedResourceWithOptions(ctx context.Context, nsId string, resType s
 // or still-in-use resources are preserved (forceFlag=false is used as an extra guard). When
 // dryRun is true nothing is deleted and the result lists what WOULD be removed.
 //
-// Deletion order is SecurityGroup -> SSHKey -> vNet so that a shared vNet is only removed
-// after the SGs referencing it are gone (avoids CSP DependencyViolation).
+// Deletion order is SecurityGroup -> vNet -> SSHKey so that SGs are removed before their
+// vNet (avoids CSP DependencyViolation) and SSHKeys are retained if network deletion fails.
 func DeleteSharedResources(nsId string, dryRun bool) (model.ResourceDeleteResults, error) {
 
 	output := model.ResourceDeleteResults{}
@@ -698,6 +697,7 @@ func DeleteSharedResources(nsId string, dryRun bool) (model.ResourceDeleteResult
 
 	// Track connections and VNet IDs where child resource deletion (SG or VNet) failed on the CSP.
 	failedNetworkConnections := make(map[string]bool)
+	failedUnboundSgConnections := make(map[string]bool)
 	failedVNetIds := make(map[string]bool)
 
 	recordNetworkFailures := func(results []model.ResourceDeleteResult) {
@@ -710,6 +710,8 @@ func DeleteSharedResources(nsId string, dryRun bool) (model.ResourceDeleteResult
 				if r.ResourceType == model.StrSecurityGroup {
 					if sgInfo, err := GetSecurityGroup(nsId, r.ResourceId); err == nil && sgInfo.VNetId != "" {
 						failedVNetIds[sgInfo.VNetId] = true
+					} else if conn != "" && conn != "unknown" {
+						failedUnboundSgConnections[conn] = true
 					}
 				}
 			}
@@ -726,10 +728,10 @@ func DeleteSharedResources(nsId string, dryRun bool) (model.ResourceDeleteResult
 		var deletable []string
 		var batchResults []model.ResourceDeleteResult
 		for _, id := range ids {
-			// If this is a VNet, check if any dependent SecurityGroup failed deletion
+			// If this is a VNet, retain only when its own SG or an unbound SG in the same connection failed.
 			if resourceType == model.StrVNet {
 				conn, _ := getResourceConnectionName(nsId, resourceType, id)
-				if failedVNetIds[id] || (conn != "" && failedNetworkConnections[conn]) {
+				if failedVNetIds[id] || (conn != "" && failedUnboundSgConnections[conn]) {
 					log.Info().Msgf("Retaining VNet '%s' in connection '%s': child security group failed deletion", id, conn)
 					retainedResult := model.ResourceDeleteResult{
 						ResourceType: resourceType,
@@ -760,34 +762,27 @@ func DeleteSharedResources(nsId string, dryRun bool) (model.ResourceDeleteResult
 				}
 			}
 
-			assoc, assocErr := GetAssociatedObjectList(nsId, resourceType, id)
+			liveAssoc, assocErr := GetLiveAssociatedObjectList(nsId, resourceType, id, !dryRun)
 			if assocErr != nil {
-				log.Warn().Err(assocErr).Msgf("Failed to check associations for %s '%s'; skipping", resourceType, id)
-				continue
-			}
-			// Verify if the associated objects actually exist in kvstore.
-			// Stale references from interrupted or deleted Infras must not block shared resource cleanup.
-			var liveAssoc []string
-			var deadAssoc []string
-			for _, key := range assoc {
-				if _, exists, _ := kvstore.Get(key); exists {
-					liveAssoc = append(liveAssoc, key)
-				} else {
-					deadAssoc = append(deadAssoc, key)
+				log.Warn().Err(assocErr).Msgf("Failed to check associations for %s '%s'; recording failure", resourceType, id)
+				failResult := model.ResourceDeleteResult{
+					ResourceType: resourceType,
+					ResourceId:   id,
+					Success:      false,
+					Message:      fmt.Sprintf("failed to check associations: %v", assocErr),
 				}
+				batchResults = append(batchResults, failResult)
+				output.Results = append(output.Results, failResult)
+				continue
 			}
 			if len(liveAssoc) > 0 {
-				// Still referenced by live resources -> preserve.
-				if len(deadAssoc) > 0 && !dryRun {
-					// Clean up the dead portion in the background
-					_ = BatchRemoveFromAssociatedObjectList(nsId, resourceType, id, deadAssoc)
-				}
+				output.Skipped = append(output.Skipped, model.ResourceDeleteResult{
+					ResourceType: resourceType,
+					ResourceId:   id,
+					Success:      true,
+					Message:      fmt.Sprintf("skipped: still referenced by %d live object(s)", len(liveAssoc)),
+				})
 				continue
-			}
-			if len(deadAssoc) > 0 && !dryRun {
-				// All references were dead; prune them to keep metadata clean
-				log.Info().Msgf("Pruning %d dead associations from %s '%s'", len(deadAssoc), resourceType, id)
-				_ = BatchRemoveFromAssociatedObjectList(nsId, resourceType, id, deadAssoc)
 			}
 			if dryRun {
 				dryRunResult := model.ResourceDeleteResult{
@@ -832,20 +827,19 @@ func DeleteSharedResources(nsId string, dryRun bool) (model.ResourceDeleteResult
 	output.Total = len(output.Results)
 	output.SuccessCount = successCount
 	output.FailedCount = failedCount
+	output.SkippedCount = len(output.Skipped)
 
 	return output, nil
 }
 
 // FindConnectionsWithSharedResources returns deduplicated connection names that
-// have shared resources (VNet, SecurityGroup, SSHKey) in the given namespace.
-// Shared resources follow the naming pattern: {nsId}-shared-{connectionName}.
+// have shared or auto-managed resources (VNet, SecurityGroup, SSHKey) in the given namespace.
 func FindConnectionsWithSharedResources(nsId string) ([]string, error) {
-	matchedSubstring := nsId + model.StrSharedResourceName
 	connSet := make(map[string]bool)
 
 	if rawList, err := ListResource(nsId, model.StrVNet, "", ""); err == nil {
 		for _, item := range rawList.([]model.VNetInfo) {
-			if strings.Contains(item.Name, matchedSubstring) && item.ConnectionName != "" {
+			if item.ConnectionName != "" && IsAutoManagedResource(nsId, item.Id, model.StrVNet, item.Uid) {
 				connSet[item.ConnectionName] = true
 			}
 		}
@@ -853,7 +847,7 @@ func FindConnectionsWithSharedResources(nsId string) ([]string, error) {
 
 	if rawList, err := ListResource(nsId, model.StrSecurityGroup, "", ""); err == nil {
 		for _, item := range rawList.([]model.SecurityGroupInfo) {
-			if strings.Contains(item.Name, matchedSubstring) && item.ConnectionName != "" {
+			if item.ConnectionName != "" && IsAutoManagedResource(nsId, item.Id, model.StrSecurityGroup, item.Uid) {
 				connSet[item.ConnectionName] = true
 			}
 		}
@@ -861,7 +855,7 @@ func FindConnectionsWithSharedResources(nsId string) ([]string, error) {
 
 	if rawList, err := ListResource(nsId, model.StrSSHKey, "", ""); err == nil {
 		for _, item := range rawList.([]model.SshKeyInfo) {
-			if strings.Contains(item.Name, matchedSubstring) && item.ConnectionName != "" {
+			if item.ConnectionName != "" && IsAutoManagedResource(nsId, item.Id, model.StrSSHKey, item.Uid) {
 				connSet[item.ConnectionName] = true
 			}
 		}

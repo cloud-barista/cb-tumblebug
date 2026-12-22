@@ -28,7 +28,9 @@ import (
 	clientManager "github.com/cloud-barista/cb-tumblebug/src/core/common/client"
 	"github.com/cloud-barista/cb-tumblebug/src/core/common/label"
 	"github.com/cloud-barista/cb-tumblebug/src/core/common/netutil"
+	ktcsp "github.com/cloud-barista/cb-tumblebug/src/core/csp/kt"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model"
+	csptypes "github.com/cloud-barista/cb-tumblebug/src/core/model/csp"
 	"github.com/cloud-barista/cb-tumblebug/src/kvstore/kvstore"
 	validator "github.com/go-playground/validator/v10"
 	"github.com/rs/zerolog/log"
@@ -286,6 +288,7 @@ func CreateSubnet(ctx context.Context, nsId string, vNetId string, subnetReq *mo
 	// Set subnet object
 	uid := common.GenUid()
 	subnetInfo.Uid = uid
+	subnetInfo.CspResourceName = uid
 	subnetInfo.ResourceType = resourceType
 	subnetInfo.ConnectionName = vNetInfo.ConnectionName
 	subnetInfo.ConnectionConfig, err = common.GetConnConfig(subnetInfo.ConnectionName)
@@ -333,28 +336,6 @@ func CreateSubnet(ctx context.Context, nsId string, vNetId string, subnetReq *mo
 
 	log.Debug().Msgf("[Request to Spider] Creating Subnet: %s", url)
 
-	// Clean up the object when something goes wrong
-	defer func() {
-		// Only if this operation fails, the subnet will be deleted
-		if err != nil && subnetInfo.Status == model.NetworkStatusCreating {
-			if subnetInfo.CspResourceId == "" { // Delete the saved the subnet info
-				log.Warn().Msgf("failed to create subnet, cleaning up the subnet info: %v", subnetInfo.Id)
-				deleteErr := kvstore.Delete(subnetKey)
-				if deleteErr != nil {
-					log.Warn().Err(deleteErr).Msgf("failed to delete the subnet info: %v from kvstore", subnetInfo.Id)
-				}
-			}
-			// todo: check if the following operation is obviously required or not
-			// else { // Delete the subnet from the CSP
-			// 	// [Via Spider] Delete the subnet
-			// 	_, deleteErr := DeleteSubnet(nsId, vNetId, subnetInfo.Id)
-			// 	if deleteErr != nil {
-			// 		log.Warn().Err(err).Msgf("failed to delete the subnet: %v from CSP", subnetInfo.Id)
-			// 	}
-			// }
-		}
-	}()
-
 	restyResp, err := clientManager.ExecuteHttpRequest(
 		client,
 		method,
@@ -370,6 +351,14 @@ func CreateSubnet(ctx context.Context, nsId string, vNetId string, subnetReq *mo
 
 	if err = clientManager.HandleHttpResponse(restyResp, err); err != nil {
 		log.Error().Err(err).Msg("")
+		// Explicit HTTP error: delete local stub. Ambiguous error: retain Failed record.
+		if isExplicitHttpError(restyResp) {
+			if delErr := kvstore.Delete(subnetKey); delErr != nil {
+				log.Warn().Err(delErr).Msgf("failed to delete subnet stub: %s", subnetInfo.Id)
+			}
+		} else {
+			markSubnetCreateFailed(subnetKey, &subnetInfo, err)
+		}
 		return emptyRet, apierr.Wrap(err, fmt.Sprintf("failed to create subnet '%s'", subnetInfo.Id))
 	}
 
@@ -394,15 +383,16 @@ func CreateSubnet(ctx context.Context, nsId string, vNetId string, subnetReq *mo
 	log.Debug().Msgf("Subnet created in CSP: id=%s, zone=%s, cidr=%s", subnetInfo.Id, subnetInfo.Zone, subnetInfo.IPv4_CIDR)
 	log.Trace().Msgf("subnetInfo: %+v", subnetInfo)
 	// Save subnet object into the key-value store
-	subnetObj, err := json.Marshal(subnetInfo)
-	if err != nil {
-		log.Error().Err(err).Msg("")
-		return emptyRet, err
+	subnetObj, marshalErr := json.Marshal(subnetInfo)
+	if marshalErr != nil {
+		log.Error().Err(marshalErr).Msg("")
+		markSubnetCreateFailed(subnetKey, &subnetInfo, marshalErr)
+		return emptyRet, marshalErr
 	}
-	err = kvstore.Put(subnetKey, string(subnetObj))
-	if err != nil {
-		log.Error().Err(err).Msg("")
-		return emptyRet, err
+	if putErr := kvstore.Put(subnetKey, string(subnetObj)); putErr != nil {
+		log.Error().Err(putErr).Msg("")
+		markSubnetCreateFailed(subnetKey, &subnetInfo, putErr)
+		return emptyRet, putErr
 	}
 
 	// Update and save vNet object
@@ -415,18 +405,19 @@ func CreateSubnet(ctx context.Context, nsId string, vNetId string, subnetReq *mo
 	log.Trace().Msgf("vNetInfo: %+v", vNetInfo)
 
 	// Save vNet object into the key-value store
-	vNetObj, err := json.Marshal(vNetInfo)
-	if err != nil {
-		log.Error().Err(err).Msg("")
-		return emptyRet, err
+	vNetObj, vNetMarshalErr := json.Marshal(vNetInfo)
+	if vNetMarshalErr != nil {
+		log.Error().Err(vNetMarshalErr).Msg("")
+		markSubnetCreateFailed(subnetKey, &subnetInfo, vNetMarshalErr)
+		return emptyRet, vNetMarshalErr
 	}
-	err = PutResourceObject(vNetKey, vNetObj)
-	if err != nil {
-		log.Error().Err(err).Msg("")
-		return emptyRet, err
+	if putErr := PutResourceObject(vNetKey, vNetObj); putErr != nil {
+		log.Error().Err(putErr).Msg("")
+		markSubnetCreateFailed(subnetKey, &subnetInfo, putErr)
+		return emptyRet, putErr
 	}
 
-	// Store label info using CreateOrUpdateLabel
+	// Store subnet label (best-effort after core KV persistence)
 	labels := map[string]string{
 		model.LabelManager:         model.StrManager,
 		model.LabelNamespace:       nsId,
@@ -444,10 +435,8 @@ func CreateSubnet(ctx context.Context, nsId string, vNetId string, subnetReq *mo
 		model.LabelDescription:     subnetInfo.Description,
 		model.LabelConnectionName:  subnetInfo.ConnectionName,
 	}
-	err = label.CreateOrUpdateLabel(ctx, model.StrSubnet, uid, subnetKey, labels)
-	if err != nil {
-		log.Error().Err(err).Msg("")
-		return emptyRet, err
+	if lblErr := label.CreateOrUpdateLabel(ctx, model.StrSubnet, uid, subnetKey, labels); lblErr != nil {
+		log.Warn().Err(lblErr).Msgf("failed to store label for subnet '%s' (continuing)", subnetInfo.Id)
 	}
 
 	log.Info().Msgf("Subnet created: id=%s, cidr=%s, zone=%s", subnetInfo.Id, subnetInfo.IPv4_CIDR, subnetInfo.Zone)
@@ -575,11 +564,72 @@ func ListSubnet(nsId string, vNetId string) ([]model.SubnetInfo, error) {
 	return subnetInfoList, nil
 }
 
-// markSubnetDeleteFailed persists the subnet as
-// Failed(DeletionFailed).
-//
-// `cause` is the original delete error; it populates both the Condition
-// message and SystemMessage. The caller decides what error to return.
+// markSubnetCreateFailed persists the subnet as Failed(CreationFailed).
+func markSubnetCreateFailed(subnetKey string, subnetInfo *model.SubnetInfo, cause error) {
+	log.Error().Err(cause).Msg("")
+	model.SetCondition(&subnetInfo.Conditions, model.ConditionReady, model.ConditionFalse, model.ReasonCreationFailed, cause.Error())
+	subnetInfo.Status = model.DeriveStatus(model.StrSubnet, subnetInfo.Conditions)
+	subnetInfo.SystemMessage = cause.Error()
+	if failVal, marshalErr := json.Marshal(subnetInfo); marshalErr == nil {
+		_ = kvstore.Put(subnetKey, string(failVal))
+	}
+}
+
+// SubnetPresentOnCsp checks whether a subnet still exists on the CSP via /allvpcinfo
+// (scanning both Mapped and OnlyCSP VPCs) or KT custom tiers.
+func SubnetPresentOnCsp(subnetInfo model.SubnetInfo) (bool, error) {
+	connConfig, err := common.GetConnConfig(subnetInfo.ConnectionName)
+	if err == nil && strings.EqualFold(connConfig.ProviderName, csptypes.KT) {
+		ctx := context.WithValue(context.Background(), model.CtxKeyCredentialHolder, connConfig.CredentialHolder)
+		tiers, terr := ktcsp.ListCustomTiers(ctx, connConfig.RegionZoneInfo.AssignedRegion, connConfig.RegionZoneInfo.AssignedZone)
+		if terr != nil {
+			return false, terr
+		}
+		if _, ok := tiers[subnetInfo.CspResourceId]; ok {
+			return true, nil
+		}
+		for id, name := range tiers {
+			if name == subnetInfo.CspResourceName || id == subnetInfo.CspResourceName {
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+
+	// ConnectionName is in the query string, so InvalidateGetCache clears only this connection.
+	url := fmt.Sprintf("%s/allvpcinfo?ConnectionName=%s", model.SpiderRestUrl, subnetInfo.ConnectionName)
+	clientManager.InvalidateGetCache(url, nil)
+	client := clientManager.NewHttpClient()
+	client.SetAllowGetMethodPayload(true)
+	noBody := clientManager.NoBody
+	var callResult model.SpiderAllVpcInfoWrapper
+	_, err = clientManager.ExecuteHttpRequest(
+		client, "GET", url, nil,
+		clientManager.SetUseBody(noBody), &noBody, &callResult, clientManager.MediumDuration,
+	)
+	if err != nil {
+		return false, err
+	}
+	checkList := func(vpcs []model.SpiderVpcInfo) bool {
+		for _, vpc := range vpcs {
+			vpcMatch := (subnetInfo.CspVNetId != "" && vpc.IId.SystemId == subnetInfo.CspVNetId) ||
+				(subnetInfo.CspVNetName != "" && vpc.IId.NameId == subnetInfo.CspVNetName)
+			if !vpcMatch {
+				continue
+			}
+			for _, sub := range vpc.SubnetInfoList {
+				if (subnetInfo.CspResourceId != "" && sub.IId.SystemId == subnetInfo.CspResourceId) ||
+					(subnetInfo.CspResourceName != "" && sub.IId.NameId == subnetInfo.CspResourceName) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return checkList(callResult.AllListInfo.MappedInfoList) || checkList(callResult.AllListInfo.OnlyCSPInfoList), nil
+}
+
+// markSubnetDeleteFailed persists the subnet as Failed(DeletionFailed).
 func markSubnetDeleteFailed(nsId, vNetId, subnetId, subnetKey string, subnetInfo *model.SubnetInfo, cause error) {
 	log.Error().Err(cause).Msg("")
 	// [Conditions] Deletion failed → mark as Failed to prevent stuck state
@@ -683,9 +733,7 @@ func DeleteSubnet(nsId string, vNetId string, subnetId string, actionParam strin
 			log.Warn().Err(err).Msg("Failed to check subnet usage, but continuing with deletion")
 		}
 		if inUse {
-			delErr := fmt.Errorf("cannot delete subnet (%s): currently referenced by VMs; use action=force", subnetId)
-			markSubnetDeleteFailed(nsId, vNetId, subnetId, subnetKey, &subnetInfo, delErr)
-			return emptyRet, delErr
+			return emptyRet, fmt.Errorf("cannot delete subnet (%s): currently referenced by VMs; use action=force", subnetId)
 		}
 	}
 
@@ -725,6 +773,7 @@ func DeleteSubnet(nsId string, vNetId string, subnetId string, actionParam strin
 	trials := 2
 	seconds := uint64(3)
 	ok := false
+	was404 := false
 
 	// Retry loop: handles transient network/transport errors and, less commonly
 	// for subnets, transient Result:false responses (e.g. rate-limiting, 503).
@@ -757,11 +806,12 @@ func DeleteSubnet(nsId string, vNetId string, subnetId string, actionParam strin
 
 		if err != nil {
 			if apierr.IsNotFound(err) {
-				// 404: subnet is already gone on the CSP side — treat as successful deletion.
-				log.Info().Msgf("Subnet (%s) not found on CSP, treating as already deleted", subnetInfo.Id)
-				ok = true // mark as deleted
-				err = nil // clear error; not a failure
-				break     // no further retries needed
+				// 404: verify actual CSP absence below before purging metadata.
+				log.Info().Msgf("Subnet (%s) not found via Spider, verifying CSP absence", subnetInfo.Id)
+				was404 = true
+				ok = true
+				err = nil
+				break
 			}
 			// Other errors (5xx, transport failure): log and retry.
 			log.Warn().Err(err).Msg("")
@@ -799,11 +849,18 @@ func DeleteSubnet(nsId string, vNetId string, subnetId string, actionParam strin
 	verifyURL := fmt.Sprintf("%s/vpc/%s/subnet/%s?ConnectionName=%s",
 		model.SpiderRestUrl, subnetInfo.CspVNetName, subnetInfo.CspResourceName, subnetInfo.ConnectionName)
 	subnetDeleted, verifyErr := PollResourceDeletedViaSpider(verifyURL, nil, DefaultPollMaxAttempts, DefaultPollInterval)
-	if !subnetDeleted {
+	if action != ActionForce && (!subnetDeleted || was404) {
+		present, gateErr := SubnetPresentOnCsp(subnetInfo)
+		if gateErr != nil || present {
+			cause := fmt.Errorf("subnet (%s) still exists on the CSP after DELETE; record retained — retry, or delete with action=force (%w)", subnetInfo.Id, ErrDeletionUnconfirmed)
+			if gateErr != nil {
+				cause = fmt.Errorf("subnet (%s) deletion unconfirmed: CSP existence check failed: %w (%w)", subnetInfo.Id, gateErr, ErrDeletionUnconfirmed)
+			}
+			markSubnetDeleteFailed(nsId, vNetId, subnetId, subnetKey, &subnetInfo, cause)
+			return emptyRet, cause
+		}
 		if verifyErr != nil {
-			log.Warn().Err(verifyErr).Msgf("subnet (%s): GET inconclusive after DELETE; trusting DELETE and removing metadata", subnetInfo.Id)
-		} else {
-			log.Warn().Msgf("subnet (%s) still visible via Spider after polling; trusting DELETE and removing metadata", subnetInfo.Id)
+			log.Warn().Err(verifyErr).Msgf("subnet (%s): GET inconclusive, but CSP enumeration confirmed absence", subnetInfo.Id)
 		}
 	}
 
@@ -850,6 +907,9 @@ func DeleteSubnet(nsId string, vNetId string, subnetId string, actionParam strin
 	if err != nil {
 		log.Error().Err(err).Msg("")
 		return emptyRet, err
+	}
+	if subnetInfo.CspResourceName != "" && subnetInfo.CspResourceName != subnetInfo.Uid {
+		_ = label.DeleteLabelObject(model.StrSubnet, subnetInfo.CspResourceName)
 	}
 
 	log.Info().Msgf("Subnet (%s) has been deleted", subnetId)
@@ -1521,6 +1581,9 @@ func DeregisterSubnet(nsId string, vNetId string, subnetId string) (model.Simple
 	if err != nil {
 		log.Error().Err(err).Msg("")
 		return emptyRet, err
+	}
+	if subnetInfo.CspResourceName != "" && subnetInfo.CspResourceName != subnetInfo.Uid {
+		_ = label.DeleteLabelObject(model.StrSubnet, subnetInfo.CspResourceName)
 	}
 
 	// [Output] the message
