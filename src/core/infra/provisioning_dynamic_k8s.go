@@ -344,6 +344,8 @@ func getK8sClusterReqFromDynamicReq(ctx context.Context, nsId string, dReq *mode
 		if isAutoRegistered {
 			log.Info().Msgf("Image '%s' was auto-registered from CSP for K8sCluster", dReq.ImageId)
 		}
+		// Pass the image to the node group created with the cluster, as the K8sNodeGroup path does.
+		k8sngReq.ImageId = dReq.ImageId
 	}
 
 	// Default resource name has this pattern (nsId + "-shared-" + nodeReq.ConnectionName)
