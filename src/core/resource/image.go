@@ -54,15 +54,27 @@ func ImageReqStructLevelValidation(sl validator.StructLevel) {
 // abstract type identifiers (e.g., AMI type, image family) registered via
 // cloudimage.csv, not real images discovered through the CSP image API.
 //
-// For these CSPs, IsKubernetesImage=true is set only by cloudimage.csv loading
-// (keyword-based detection on VM images is skipped), and K8s cluster creation
-// must validate that the requested imageId resolves to a registered entry.
+// For these CSPs, IsKubernetesImage=true is set only by cloudimage.csv loading,
+// and K8s cluster creation must validate that the requested imageId resolves to
+// a registered entry.
 func usesTypeIdentifierK8sImage(providerName string) bool {
 	switch csp.ResolveCloudPlatform(providerName) {
 	case csp.AWS, csp.GCP, csp.Tencent, csp.Alibaba:
 		return true
 	}
 	return false
+}
+
+// isCspDesignatedK8sImage returns true when the CSP's own image metadata marks the
+// image as a K8s node image. Only NHN publishes such metadata
+// (nhncloud_allow_nks_cpu_flavor / nhncloud_allow_nks_gpu_flavor). Type-identifier
+// CSPs get IsKubernetesImage from cloudimage.csv instead, and the other CSPs do not
+// take a node image at cluster creation, so a keyword match is not used for them.
+func isCspDesignatedK8sImage(providerName, searchStr string) bool {
+	if csp.ResolveCloudPlatform(providerName) != csp.NHN {
+		return false
+	}
+	return common.IsK8sImage(searchStr)
 }
 
 // ConvertSpiderImageToTumblebugImage accepts an Spider image object, converts to and returns an TB image object
@@ -166,13 +178,10 @@ func ConvertSpiderImageToTumblebugImage(nsId, connConfig string, spiderImage mod
 	if common.IsGPUImage(searchStr) {
 		tumblebugImage.IsGPUImage = true
 	}
-	// Check if this is a Kubernetes image.
-	// Skip keyword-based detection for type-identifier CSPs (AWS/GCP/Tencent):
-	// their IsKubernetesImage=true is established via cloudimage.csv loading only.
-	if !usesTypeIdentifierK8sImage(platformName) {
-		if common.IsK8sImage(searchStr) {
-			tumblebugImage.IsKubernetesImage = true
-		}
+	// Check if this is a Kubernetes node image.
+	// Type-identifier CSPs get IsKubernetesImage=true from cloudimage.csv loading only.
+	if isCspDesignatedK8sImage(platformName, searchStr) {
+		tumblebugImage.IsKubernetesImage = true
 	}
 	tumblebugImage.ImageStatus = spiderImage.ImageStatus
 	// Check if this is a deprecated image
