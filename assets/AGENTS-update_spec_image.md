@@ -198,8 +198,9 @@ providerName,regionName,cspImageName,osType,description,supportedInstance,infraT
 - In `src/core/resource/image.go` (`usesTypeIdentifierK8sImage`), 4 CSPs use abstract node image type identifiers for Managed Kubernetes (`k8s`) node groups instead of regular VM image IDs:
   - **`AWS` (EKS)**: `AL2023_x86_64_STANDARD`, `AL2023_ARM_64_STANDARD`, `AL2023_x86_64_NVIDIA`, `AL2023_ARM_64_NVIDIA`, `AL2023_x86_64_NEURON`, `BOTTLEROCKET_x86_64`, `BOTTLEROCKET_ARM_64`, `BOTTLEROCKET_x86_64_NVIDIA`, `BOTTLEROCKET_ARM_64_NVIDIA`, `WINDOWS_FULL_2019_x86_64`, `WINDOWS_CORE_2019_x86_64`, `WINDOWS_FULL_2022_x86_64`, `WINDOWS_CORE_2022_x86_64`, `WINDOWS_FULL_2025_x86_64`, `WINDOWS_CORE_2025_x86_64`
   - **`GCP` (GKE)**: `COS_CONTAINERD`, `UBUNTU_CONTAINERD`, `WINDOWS_LTSC_CONTAINERD`
-  - **`TENCENT` (TKE)**: `tlinux4_x86_64_public`, `tlinux3.1x86_64`, `tlinux2.4(tkernel4)x86_64_HCC`, `tlinux2.4(tkernel4)x86_64`, `tlinux2.4x86_64`, `centos7.8.0_x64`, `centos8.0x86_64`, `ubuntu20.04x86_64`, `ubuntu22.04x86_64`, `redhat7.9x86_64`
+  - **`TENCENT` (TKE)**: `tlinux4_x86_64_public`, `ubuntu24.04x86_64`, `ubuntu22.04x86_64` (TKE 1.36+ accepts only cgroup v2 OS; check `tccli tke DescribeOSImages` and keep only OS names that the newest TKE version accepts)
   - **`ALIBABA` (ACK)**: `AliyunLinux3ContainerOptimized`, `Ubuntu`
+  - `TENCENT` node groups also accept a raw image ID registered in CB-Tumblebug (`acceptsRawK8sNodeImage` in `src/core/resource/k8s_cluster.go`); TKE checks it.
 - Other CSPs (such as `AZURE` AKS, `NCP` NKS, `NHN` NKS, `KT`, `OPENSTACK`) either manage K8s node OS selection internally via the driver or validate standard VM images (`usesTypeIdentifierK8sImage == false`).
 
 ### 3.3 Maintaining `assets/extractionpatterns.yaml`
