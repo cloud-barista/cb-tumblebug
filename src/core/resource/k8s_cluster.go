@@ -31,6 +31,7 @@ import (
 	clientManager "github.com/cloud-barista/cb-tumblebug/src/core/common/client"
 	"github.com/cloud-barista/cb-tumblebug/src/core/common/label"
 	"github.com/cloud-barista/cb-tumblebug/src/core/model"
+	"github.com/cloud-barista/cb-tumblebug/src/core/model/csp"
 	"github.com/cloud-barista/cb-tumblebug/src/kvstore/kvstore"
 	validator "github.com/go-playground/validator/v10"
 	"github.com/rs/zerolog/log"
@@ -462,7 +463,7 @@ func CreateK8sCluster(ctx context.Context, nsId string, req *model.K8sClusterReq
 				} else {
 					log.Info().Msgf("Use the Image %s in ns %s", spImgName, nsId)
 				}
-				// Validate: type-identifier CSPs (AWS/GCP/Tencent) must use registered K8s node image types
+				// Validate: type-identifier CSPs (AWS/GCP/Alibaba/Tencent) must use a node image they accept
 				if createErr = validateK8sImageForProvider(nsId, connConfig.ProviderName, v.ImageId); createErr != nil {
 					return emptyObj, createErr
 				}
@@ -756,7 +757,7 @@ func AddK8sNodeGroup(ctx context.Context, nsId string, k8sClusterId string, u *m
 			} else {
 				log.Info().Msgf("Use the Image %s in ns %s", spImgName, nsId)
 			}
-			// Validate: type-identifier CSPs (AWS/GCP/Tencent) must use registered K8s node image types
+			// Validate: type-identifier CSPs (AWS/GCP/Alibaba/Tencent) must use a node image they accept
 			if err = validateK8sImageForProvider(nsId, connConfig.ProviderName, u.ImageId); err != nil {
 				return emptyObj, err
 			}
@@ -2226,10 +2227,21 @@ func convertSpiderNodeGroupStatusToK8sNodeGroupStatus(spNodeGroupStatus model.Sp
 	return model.K8sNodeGroupInactive
 }
 
+// acceptsRawK8sNodeImage returns true for type-identifier CSPs whose node pool API also
+// takes a raw image ID and checks it itself. TKE (NodePoolOs) refuses an OS that the
+// cluster version does not support.
+func acceptsRawK8sNodeImage(providerName string) bool {
+	switch csp.ResolveCloudPlatform(providerName) {
+	case csp.Tencent:
+		return true
+	}
+	return false
+}
+
 // validateK8sImageForProvider validates that the provided imageId is a registered
-// K8s node image type for CSPs that use the type-identifier model (AWS/GCP/Tencent).
-// For these CSPs, only image entries registered via cloudimage.csv
-// (IsKubernetesImage=true) are accepted.
+// K8s node image type for CSPs that use the type-identifier model (AWS/GCP/Alibaba/Tencent).
+// Only image entries registered via cloudimage.csv (IsKubernetesImage=true) are
+// accepted, except that Tencent also accepts a raw image ID (see acceptsRawK8sNodeImage).
 func validateK8sImageForProvider(nsId, providerName, imageId string) error {
 	if !usesTypeIdentifierK8sImage(providerName) {
 		return nil
@@ -2241,7 +2253,7 @@ func validateK8sImageForProvider(nsId, providerName, imageId string) error {
 			return fmt.Errorf("image(%s) not found", imageId)
 		}
 	}
-	if !imgInfo.IsKubernetesImage {
+	if !imgInfo.IsKubernetesImage && !acceptsRawK8sNodeImage(providerName) {
 		return fmt.Errorf(
 			"provider(%s) requires a registered K8s node image type for cluster creation. "+
 				"Image(%s) is not a valid K8s node image type. "+
