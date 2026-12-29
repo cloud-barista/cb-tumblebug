@@ -940,7 +940,7 @@ func refreshImageOSTypesFromPatterns(nsId string) (int, error) {
 				kvStrBuilder.WriteString(kv.Key + ":" + kv.Value + " ")
 			}
 			fullSearchStr := strings.Join([]string{img.OSDistribution, img.CspImageName, img.Name, kvStrBuilder.String()}, " ")
-			if !common.IsK8sImage(fullSearchStr) {
+			if !isCspDesignatedK8sImage(img.ProviderName, fullSearchStr) {
 				falseIDs = append(falseIDs, img.CspImageName)
 			}
 		}
