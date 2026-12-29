@@ -157,8 +157,7 @@ func checkCommonResAvailableForK8sClusterDynamicReq(ctx context.Context, dReq *m
 		log.Error().Err(err).Msg("")
 		return err
 	}
-	// Shared resources are created only through verified connections, so a connection
-	// that failed the check would fail later with "Cannot find the connection config".
+
 	if !connConfig.Verified {
 		reason := connConfig.VerifiedMessage
 		if reason == "" {
