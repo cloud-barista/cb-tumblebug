@@ -158,6 +158,16 @@ func checkCommonResAvailableForK8sClusterDynamicReq(ctx context.Context, dReq *m
 		return err
 	}
 
+	if !connConfig.Verified {
+		reason := connConfig.VerifiedMessage
+		if reason == "" {
+			reason = "it failed the availability check at credential registration"
+		}
+		err := fmt.Errorf("connection (%s) is not available: %s", connName, reason)
+		log.Error().Err(err).Msg("")
+		return err
+	}
+
 	niDesignation, err := common.GetK8sNodeImageDesignation(connConfig.ProviderName)
 	if err != nil {
 		log.Error().Err(err).Msg("")
