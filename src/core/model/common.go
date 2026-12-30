@@ -159,8 +159,12 @@ type ResourceDeleteResults struct {
 	SuccessCount int `json:"successCount" example:"8"`
 	// Number of failed deletions
 	FailedCount int `json:"failedCount" example:"2"`
+	// Number of resources skipped due to live associated objects
+	SkippedCount int `json:"skippedCount,omitempty" example:"1"`
 	// Individual results per resource
 	Results []ResourceDeleteResult `json:"results"`
+	// Resources skipped due to live associated objects
+	Skipped []ResourceDeleteResult `json:"skipped,omitempty"`
 }
 
 // ResourceReconcileResult represents the result of a single resource reconciliation operation.

@@ -166,8 +166,9 @@ func (r *VNetReconciler) reconcileFailed(nsId string, vNetInfo *model.VNetInfo, 
 	restoreOk := (syncState == model.SyncStateInSync || syncState == model.SyncStateSpMetaMissing) &&
 		model.ShouldRestoreToAvailable(vNetInfo.Conditions)
 	if restoreOk {
-		if cond := model.GetCondition(vNetInfo.Conditions, model.ConditionReady); cond != nil &&
-			cond.Reason == model.ReasonDeletionFailed && !resource.IsAutoManagedResource(nsId, vNetInfo.Id, model.StrVNet, vNetInfo.Uid) {
+		cond := model.GetCondition(vNetInfo.Conditions, model.ConditionReady)
+		isDeletionTombstone := (cond != nil && cond.Reason == model.ReasonDeletionFailed) || vNetInfo.DeletionRequestedAt != ""
+		if isDeletionTombstone && !resource.IsAutoManagedResource(nsId, vNetInfo.Id, model.StrVNet, vNetInfo.Uid) {
 			restoreOk = false
 		}
 	}
@@ -188,6 +189,7 @@ func (r *VNetReconciler) reconcileFailed(nsId string, vNetInfo *model.VNetInfo, 
 		model.SetCondition(&vNetInfo.Conditions, model.ConditionReady, model.ConditionTrue, model.ReasonRestored, restoredMsg)
 		model.SetCondition(&vNetInfo.Conditions, model.ConditionSynced, model.ConditionTrue, model.ReasonAvailable, "Resource is in sync across all layers")
 		vNetInfo.SystemMessage = ""
+		vNetInfo.DeletionRequestedAt = ""
 
 	case syncState == model.SyncStateCspResourceMissing:
 		model.SetCondition(&vNetInfo.Conditions, model.ConditionReady, model.ConditionFalse, string(syncState), "Resource missing on CSP provider")

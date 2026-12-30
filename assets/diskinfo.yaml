@@ -3,7 +3,7 @@
 # GET /tumblebug/ns/{nsId}/resources/spec/{specId}/diskOptions (see resource/diskinfo.go).
 # No CB-Spider call is made; live per-zone stock is POST .../reviewSpecImagePair.
 #
-# Last Updated: 2026-12-10 (Tencent all-SSD families specPatterns and defaultRootDiskType)
+# Last Updated: 2026-12-22 (NCP native disk types CB1/CB2/FB1/FB2 for CB-Spider v0.14.3)
 # Sources: official CSP documentation (links per CSP), cross-checked by provisioning every root-capable
 # type as a VM root disk and creating every data-capable type as a data disk through CB-Tumblebug
 #
@@ -449,23 +449,35 @@ disk:
     defaultRootDiskType: CB1
     defaultDataDiskType: FB1
     note: >-
-      Identifiers are NCP KVM (g3) blockStorageVolumeTypeCode values. Root disks support CB1 only.
-      Sizes are entered in 10 GB units. Root disk min is the image size (10 GB for the current
-      Ubuntu 22.04 g3 image). Note CB-Spider labels CB1 as "SSD" and FB1 as "HDD" in its responses.
-    diskTypeOrder: [CB1, FB1]
+      Identifiers are NCP KVM (g3) blockStorageVolumeTypeCode values (CB1/CB2 are SSD, FB1/FB2 are
+      HDD). Root disks support CB1 and CB2 only. Sizes are entered in 10 GB units. Root disk min is
+      the image size (10 GB for the current Ubuntu 22.04 g3 image). CB-Spider v0.14.3+ accepts and
+      reports native CB1/CB2/FB1/FB2 types directly.
+    diskTypeOrder: [CB1, CB2, FB1, FB2]
     diskTypes:
       CB1:
         name: Common Block (CB1)
-        description: IOPS scales with size (100–16000)
-        cbSpiderName: HDD
+        description: SSD block storage, IOPS scales with size (100–16000)
+        rootDisk: true
+        dataDisk: true
+        rootDiskSizeGB: {min: 10, max: 2000, step: 10}
+        dataDiskSizeGB: {min: 10, max: 16380, step: 10}
+      CB2:
+        name: Common Block (CB2)
+        description: SSD block storage (gen 2), IOPS scales with size
         rootDisk: true
         dataDisk: true
         rootDiskSizeGB: {min: 10, max: 2000, step: 10}
         dataDiskSizeGB: {min: 10, max: 16380, step: 10}
       FB1:
         name: Fixed Block (FB1)
-        description: Fixed 500 IOPS block storage
-        cbSpiderName: SSD
+        description: HDD block storage, fixed 500 IOPS
+        rootDisk: false
+        dataDisk: true
+        dataDiskSizeGB: {min: 100, max: 16380, step: 10}
+      FB2:
+        name: Fixed Block (FB2)
+        description: HDD block storage (gen 2), fixed IOPS
         rootDisk: false
         dataDisk: true
         dataDiskSizeGB: {min: 100, max: 16380, step: 10}

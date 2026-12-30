@@ -165,6 +165,7 @@ var spiderRegisterPath = map[string]string{
 	model.StrSSHKey:        "/regkeypair",
 	model.StrSecurityGroup: "/regsecuritygroup",
 	model.StrCustomImage:   "/regmyimage",
+	model.StrVNet:          "/regvpc",
 }
 
 // repairSpiderRegistration re-registers a resource whose IID mapping Spider lost so a

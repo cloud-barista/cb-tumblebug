@@ -15,6 +15,7 @@ limitations under the License.
 package resource
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -74,6 +75,9 @@ func RestPostVNet(c echo.Context) error {
 	resp, err := resource.CreateVNet(ctx, nsId, reqt)
 	if err != nil {
 		log.Error().Err(err).Msg("")
+		if errors.Is(err, resource.ErrTombstoneNameConflict) {
+			return c.JSON(http.StatusConflict, model.SimpleMsg{Message: err.Error()})
+		}
 		return c.JSON(apierr.Code(err), model.SimpleMsg{Message: err.Error()})
 	}
 
@@ -194,7 +198,9 @@ func RestGetAllVNet(c echo.Context) error {
 // @Param vNetId path string true "VNet ID"
 // @Param action query string false "Action" Enums(withsubnets,force)
 // @Success 200 {object} model.SimpleMsg "OK"
+// @Success 202 {object} model.SimpleMsg "Accepted"
 // @Failure 404 {object} model.SimpleMsg "Not Found"
+// @Failure 409 {object} model.SimpleMsg "Conflict"
 // @Failure 500 {object} model.SimpleMsg "Internal Server Error"
 // @Param x-request-id header string false "Custom request ID for tracking"
 // @Param x-credential-holder header string false "Credential holder ID for selecting which credentials to use (default: system default holder)"
@@ -234,6 +240,9 @@ func RestDelVNet(c echo.Context) error {
 		resp, err = resource.DeleteVNet(nsId, vNetId, action.String())
 		if err != nil {
 			log.Error().Err(err).Msg("")
+			if errors.Is(err, resource.ErrDeletionInProgress) {
+				return c.JSON(http.StatusAccepted, model.SimpleMsg{Message: err.Error()})
+			}
 
 			// Trigger Self-healing upon deletion failure
 			log.Warn().Msgf("DeleteVNet failed. Triggering Reconcile: %s", vNetId)
@@ -242,6 +251,9 @@ func RestDelVNet(c echo.Context) error {
 				log.Warn().Err(recErr).Msgf("auto-reconcile failed for VNet: %s", vNetId)
 			}
 
+			if errors.Is(err, resource.ErrDeletionUnconfirmed) {
+				return c.JSON(http.StatusConflict, model.SimpleMsg{Message: err.Error()})
+			}
 			return c.JSON(apierr.Code(err), model.SimpleMsg{Message: err.Error()})
 		}
 	default:
@@ -304,6 +316,7 @@ func RestDelAllVNet(c echo.Context) error {
 // @Param vNetRegisterReq body model.RegisterVNetReq true "Inforamation required to register the VNet created externally"
 // @Success 201 {object} model.VNetInfo "Created"
 // @Failure 404 {object} model.SimpleMsg "Not Found"
+// @Failure 409 {object} model.SimpleMsg "Conflict"
 // @Failure 500 {object} model.SimpleMsg "Internal Server Error"
 // @Param x-request-id header string false "Custom request ID for tracking"
 // @Param x-credential-holder header string false "Credential holder ID for selecting which credentials to use (default: system default holder)"
@@ -341,6 +354,9 @@ func RestPostRegisterVNet(c echo.Context) error {
 	resp, err := resource.RegisterVNet(ctx, nsId, reqt)
 	if err != nil {
 		log.Error().Err(err).Msg("")
+		if errors.Is(err, resource.ErrTombstoneNameConflict) {
+			return c.JSON(http.StatusConflict, model.SimpleMsg{Message: err.Error()})
+		}
 		return c.JSON(apierr.Code(err), model.SimpleMsg{Message: err.Error()})
 	}
 
