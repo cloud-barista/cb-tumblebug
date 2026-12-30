@@ -438,3 +438,157 @@ func TestDeleteSubnetInUseDoesNotCorruptStatus(t *testing.T) {
 		t.Errorf("Status = %q, want %q (inUse must not mark subnet Failed)", got.Status, model.NetworkStatusAvailable)
 	}
 }
+
+type errGetStore struct {
+	kvstore.Store
+	failKey string
+	err     error
+}
+
+func (s *errGetStore) Get(key string) (string, bool, error) {
+	if key == s.failKey {
+		return "", false, s.err
+	}
+	return s.Store.Get(key)
+}
+
+func TestGetLiveAssociatedObjectListFailsClosedOnKvError(t *testing.T) {
+	base := kvtest.NewMemoryStore()
+	nsId, vNetId := "ns-assoc-err", "vnet-assoc-err"
+	vNetKey := common.GenResourceKey(nsId, model.StrVNet, vNetId)
+	liveKey := "/ns/" + nsId + "/infra/i1/node/live"
+	deadKey := "/ns/" + nsId + "/infra/i1/node/dead"
+
+	_ = base.Put(liveKey, `{"id":"live"}`)
+	vNet := model.VNetInfo{
+		ResourceType:         model.StrVNet,
+		Id:                   vNetId,
+		Name:                 vNetId,
+		Status:               model.NetworkStatusAvailable,
+		AssociatedObjectList: []string{liveKey, deadKey},
+	}
+	raw, _ := json.Marshal(vNet)
+	_ = base.Put(vNetKey, string(raw))
+
+	wrapped := &errGetStore{
+		Store:   base,
+		failKey: liveKey,
+		err:     errors.New("etcd transient timeout"),
+	}
+	cleanup := kvstore.SetTestStore(wrapped)
+	t.Cleanup(cleanup)
+
+	live, err := GetLiveAssociatedObjectList(nsId, model.StrVNet, vNetId, true)
+	if err == nil {
+		t.Fatal("expected error from GetLiveAssociatedObjectList when kvstore.Get fails")
+	}
+	if live != nil {
+		t.Errorf("expected nil live slice on error, got %v", live)
+	}
+
+	kv, exists, getErr := base.GetKv(vNetKey)
+	if getErr != nil || !exists {
+		t.Fatalf("expected vNet record to remain: exists=%v err=%v", exists, getErr)
+	}
+	var got model.VNetInfo
+	if err := json.Unmarshal([]byte(kv.Value), &got); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if !slices.Equal(got.AssociatedObjectList, vNet.AssociatedObjectList) {
+		t.Errorf("AssociatedObjectList = %v, want %v (must not prune on kvstore error)", got.AssociatedObjectList, vNet.AssociatedObjectList)
+	}
+}
+
+func TestDeleteSubnetFailureReturnsErrDeletionUnconfirmed(t *testing.T) {
+	setupMemoryKv(t)
+	origURL := model.SpiderRestUrl
+	defer func() { model.SpiderRestUrl = origURL }()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"Result":"false"}`))
+	}))
+	defer srv.Close()
+	model.SpiderRestUrl = srv.URL
+
+	nsId, vNetId, subId := "ns-sub-fail", "vnet-1", "sub-1"
+	vNetKey := common.GenResourceKey(nsId, model.StrVNet, vNetId)
+	subKey := common.GenChildResourceKey(nsId, model.StrSubnet, vNetId, subId)
+
+	vNet := model.VNetInfo{
+		ResourceType:    model.StrVNet,
+		Id:              vNetId,
+		Name:            vNetId,
+		CspResourceName: "sp-vnet-1",
+		ConnectionName:  "aws-test",
+		Status:          model.NetworkStatusAvailable,
+	}
+	sub := model.SubnetInfo{
+		ResourceType:    model.StrSubnet,
+		Id:              subId,
+		Name:            subId,
+		CspVNetName:     "sp-vnet-1",
+		CspResourceName: "sp-sub-1",
+		ConnectionName:  "aws-test",
+		Status:          model.NetworkStatusAvailable,
+	}
+	vb, _ := json.Marshal(vNet)
+	sb, _ := json.Marshal(sub)
+	_ = kvstore.Put(vNetKey, string(vb))
+	_ = kvstore.Put(subKey, string(sb))
+
+	_, err := DeleteSubnet(nsId, vNetId, subId, ActionNone.String())
+	if !errors.Is(err, ErrDeletionUnconfirmed) {
+		t.Fatalf("DeleteSubnet (non-force) err = %v, want ErrDeletionUnconfirmed", err)
+	}
+	kv, exists, _ := kvstore.GetKv(subKey)
+	if !exists {
+		t.Fatal("expected subnet record to remain after unconfirmed deletion")
+	}
+	var got model.SubnetInfo
+	if err := json.Unmarshal([]byte(kv.Value), &got); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if got.Status != model.NetworkStatusFailed {
+		t.Errorf("Status = %q, want %q", got.Status, model.NetworkStatusFailed)
+	}
+
+	_, forceErr := DeleteSubnet(nsId, vNetId, subId, ActionForce.String())
+	if forceErr == nil {
+		t.Fatal("expected DeleteSubnet (force) to return error on Result=false")
+	}
+	if errors.Is(forceErr, ErrDeletionUnconfirmed) {
+		t.Errorf("DeleteSubnet (force) err = %v, must not wrap ErrDeletionUnconfirmed", forceErr)
+	}
+}
+
+func TestRegisterVNetBlockedByTombstoneReturnsErrTombstoneNameConflict(t *testing.T) {
+	setupMemoryKv(t)
+	nsId, vNetId := "ns-reg-ts", "vnet-ts"
+	connCfg := model.ConnConfig{
+		ConfigName:   "aws-test",
+		ProviderName: "aws",
+	}
+	cb, _ := json.Marshal(connCfg)
+	_ = kvstore.Put(common.GenConnectionKey("aws-test"), string(cb))
+
+	vNet := model.VNetInfo{
+		ResourceType:        model.StrVNet,
+		Id:                  vNetId,
+		Name:                vNetId,
+		ConnectionName:      "aws-test",
+		Status:              model.NetworkStatusFailed,
+		DeletionRequestedAt: "2026-12-22T02:00:00Z",
+	}
+	vb, _ := json.Marshal(vNet)
+	_ = kvstore.Put(common.GenResourceKey(nsId, model.StrVNet, vNetId), string(vb))
+
+	_, err := RegisterVNet(context.Background(), nsId, &model.RegisterVNetReq{
+		Name:           vNetId,
+		ConnectionName: "aws-test",
+		CspResourceId:  "vpc-123",
+	})
+	if !errors.Is(err, ErrTombstoneNameConflict) {
+		t.Fatalf("RegisterVNet err = %v, want ErrTombstoneNameConflict", err)
+	}
+}

@@ -834,12 +834,19 @@ func DeleteSubnet(nsId string, vNetId string, subnetId string, actionParam strin
 	if err != nil {
 		// A network/transport error persisted through all retries.
 		markSubnetDeleteFailed(nsId, vNetId, subnetId, subnetKey, &subnetInfo, err)
-		return emptyRet, apierr.Wrap(err, fmt.Sprintf("failed to delete subnet '%s'", subnetInfo.Id))
+		wrapped := apierr.Wrap(err, fmt.Sprintf("failed to delete subnet '%s'", subnetInfo.Id))
+		if action != ActionForce {
+			return emptyRet, fmt.Errorf("%v (%w)", wrapped, ErrDeletionUnconfirmed)
+		}
+		return emptyRet, wrapped
 	}
 	if !ok {
 		// Spider returned Result:false on every attempt — treat as a hard deletion failure.
 		delErr := fmt.Errorf("failed to delete the subnet (%s)", subnetInfo.Id)
 		markSubnetDeleteFailed(nsId, vNetId, subnetId, subnetKey, &subnetInfo, delErr)
+		if action != ActionForce {
+			return emptyRet, fmt.Errorf("%v (%w)", delErr, ErrDeletionUnconfirmed)
+		}
 		return emptyRet, delErr
 	}
 

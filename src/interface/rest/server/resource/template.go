@@ -15,6 +15,7 @@ limitations under the License.
 package resource
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -271,6 +272,9 @@ func RestPostVNetFromTemplate(c echo.Context) error {
 	result, err := resource.CreateVNet(ctx, nsId, &vNetReq)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to create vNet from template")
+		if errors.Is(err, resource.ErrTombstoneNameConflict) {
+			return clientManager.EndRequestWithLogAndStatus(c, err, nil, http.StatusConflict)
+		}
 		return clientManager.EndRequestWithLog(c, err, nil)
 	}
 	return c.JSON(http.StatusOK, result)
@@ -508,6 +512,9 @@ func RestPostSecurityGroupFromTemplate(c echo.Context) error {
 	result, err := resource.CreateSecurityGroup(ctx, nsId, &sgReq, "")
 	if err != nil {
 		log.Error().Err(err).Msg("failed to create SecurityGroup from template")
+		if errors.Is(err, resource.ErrTombstoneNameConflict) {
+			return clientManager.EndRequestWithLogAndStatus(c, err, nil, http.StatusConflict)
+		}
 		return clientManager.EndRequestWithLog(c, err, nil)
 	}
 	return c.JSON(http.StatusOK, result)

@@ -146,7 +146,11 @@ func GetLiveAssociatedObjectList(nsId string, resourceType string, resourceId st
 	var live []string
 	var dead []string
 	for _, k := range assoc {
-		if _, exists, _ := kvstore.Get(k); exists {
+		_, exists, err := kvstore.Get(k)
+		if err != nil {
+			return nil, fmt.Errorf("failed to verify associated object '%s': %w", k, err)
+		}
+		if exists {
 			live = append(live, k)
 		} else {
 			dead = append(dead, k)

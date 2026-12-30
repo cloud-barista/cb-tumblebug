@@ -15,6 +15,7 @@ limitations under the License.
 package resource
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -227,6 +228,7 @@ type RestGetAllSubnetResponse struct {
 // @Param action query string false "Action" Enums(force)
 // @Success 200 {object} model.SimpleMsg "OK"
 // @Failure 404 {object} model.SimpleMsg "Not Found"
+// @Failure 409 {object} model.SimpleMsg "Conflict"
 // @Failure 500 {object} model.SimpleMsg "Internal Server Error"
 // @Param x-request-id header string false "Custom request ID for tracking"
 // @Param x-credential-holder header string false "Credential holder ID for selecting which credentials to use (default: system default holder)"
@@ -271,6 +273,9 @@ func RestDelSubnet(c echo.Context) error {
 		resp, err = resource.DeleteSubnet(nsId, vNetId, subnetId, action.String())
 		if err != nil {
 			log.Error().Err(err).Msg("")
+			if errors.Is(err, resource.ErrDeletionUnconfirmed) {
+				return c.JSON(http.StatusConflict, model.SimpleMsg{Message: err.Error()})
+			}
 			return c.JSON(apierr.Code(err), model.SimpleMsg{Message: err.Error()})
 		}
 	default:

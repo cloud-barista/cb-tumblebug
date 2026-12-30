@@ -1208,6 +1208,9 @@ func RegisterVNet(ctx context.Context, nsId string, vNetRegisterReq *model.Regis
 	// Check if the vNet already exists or not
 	exists, err := CheckResource(nsId, resourceType, vNetRegisterReq.Name)
 	if exists {
+		if tsErr := errIfNameHeldByTombstone(nsId, resourceType, vNetRegisterReq.Name); tsErr != nil {
+			return emptyRet, tsErr
+		}
 		err := fmt.Errorf("already exists, vNet: %s", vNetRegisterReq.Name)
 		return emptyRet, err
 	}

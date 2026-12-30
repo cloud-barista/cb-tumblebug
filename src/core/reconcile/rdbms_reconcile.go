@@ -133,8 +133,9 @@ func (r *RDBMSReconciler) reconcileFailed(nsId string, rdbmsInfo *model.RDBMSInf
 	restoreOk := (syncState == model.SyncStateInSync || syncState == model.SyncStateSpMetaMissing) &&
 		model.ShouldRestoreToAvailable(rdbmsInfo.Conditions)
 	if restoreOk {
-		if cond := model.GetCondition(rdbmsInfo.Conditions, model.ConditionReady); cond != nil &&
-			cond.Reason == model.ReasonDeletionFailed && !resource.IsAutoManagedResource(nsId, rdbmsInfo.Id, model.StrRDBMS, rdbmsInfo.Uid) {
+		cond := model.GetCondition(rdbmsInfo.Conditions, model.ConditionReady)
+		isDeletionTombstone := (cond != nil && cond.Reason == model.ReasonDeletionFailed) || rdbmsInfo.DeletionRequestedAt != ""
+		if isDeletionTombstone && !resource.IsAutoManagedResource(nsId, rdbmsInfo.Id, model.StrRDBMS, rdbmsInfo.Uid) {
 			restoreOk = false
 		}
 	}
@@ -155,6 +156,7 @@ func (r *RDBMSReconciler) reconcileFailed(nsId string, rdbmsInfo *model.RDBMSInf
 		model.SetCondition(&rdbmsInfo.Conditions, model.ConditionReady, model.ConditionTrue, model.ReasonRestored, restoredMsg)
 		model.SetCondition(&rdbmsInfo.Conditions, model.ConditionSynced, model.ConditionTrue, model.ReasonAvailable, "Resource is in sync across all layers")
 		rdbmsInfo.SystemMessage = ""
+		rdbmsInfo.DeletionRequestedAt = ""
 
 	case syncState == model.SyncStateCspResourceMissing:
 		model.SetCondition(&rdbmsInfo.Conditions, model.ConditionReady, model.ConditionFalse, string(syncState), "Resource missing on CSP provider")
